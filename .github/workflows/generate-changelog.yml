@@ -1,0 +1,27 @@
+name: generate changelog [v6]
+
+on:
+  push:
+    branches:
+      - develop
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '14'
+      - name: Compile changelog entries
+        run: |
+          npm install npm@^8.8 -g
+          npm install --no-package-lock --no-save --quiet remark-cli remark-preset-lint-recommended && node ./scripts/prepChangelog.js && npm run lint:md
+      - name: Create PR
+        uses: peter-evans/create-pull-request@v3
+        with:
+          token: ${{secrets.MEW_BOT_TOKEN}}
+          commit-message: 'chore: 👷 generate changelog for release'
+          branch: chore/generate-changelog
+          base: develop
+          title: 'chore: 👷 generate changelog for release'

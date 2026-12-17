@@ -1,0 +1,22 @@
+name: validate changelog [v6]
+
+on:
+  pull_request:
+    branches:
+      - develop
+
+jobs:
+  validate-changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '14'
+      - name: validate changelog entries
+        run: |
+          if [[ "$GITHUB_HEAD_REF" == *"chore/generate-changelog"* ]]; then
+              echo "not necessary"
+          else
+              node ./scripts/validateChangelog.js
+          fi
