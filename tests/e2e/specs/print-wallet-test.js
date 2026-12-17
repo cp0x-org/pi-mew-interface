@@ -35,7 +35,6 @@ module.exports = {
       .waitForElementVisible(css, '.PrivateKeyInput')
       .click(css, '.PrivateKeyInput')
       .sendKeys(css, 'input:focus', privKey)
-      .click(css, '.PrivateKeyTerms > div')
       .click(css, '.PrivateKeyAccess')
       .assert.urlContains('dashboard');
 

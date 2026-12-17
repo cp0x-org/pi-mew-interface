@@ -15,19 +15,12 @@
     <mew-button
       title="Access My Wallet"
       btn-size="xlarge"
-      :disabled="!(password !== '' && acceptTerms)"
+      :disabled="password === ''"
       @click.native="
         () => {
           nextStep();
         }
       "
-    />
-
-    <mew-checkbox
-      v-model="acceptTerms"
-      label="To access my wallet, I accept "
-      :link="link"
-      class="justify-center"
     />
   </div>
 </template>
@@ -50,20 +43,12 @@ export default {
   },
   data() {
     return {
-      acceptTerms: false,
-      password: '',
-      link: {
-        title: 'Terms',
-        url: 'https://www.myetherwallet.com/terms-of-service'
-      }
+      password: ''
     };
   },
   watch: {
     password(newVal) {
       this.$emit('setPassword', newVal);
-    },
-    acceptTerms(newVal) {
-      this.$emit('setTerms', newVal);
     }
   }
 };

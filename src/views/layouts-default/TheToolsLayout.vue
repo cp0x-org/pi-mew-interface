@@ -3,7 +3,7 @@
     class="mew-component--tools"
     :class="$vuetify.breakpoint.smAndDown ? 'mobile' : 'desktop'"
   >
-    <the-layout-header title="Tools" class="pt-16" />
+    <the-layout-header title="Tools" />
 
     <v-container class="px-3 my-12">
       <mew-tabs
@@ -21,11 +21,10 @@
           <module-tools-convert />
         </template>
         <template #tabItemContent3>
-          <module-tools-offline-helper :is-home-page="true" />
+          <module-tools-offline-helper />
         </template>
       </mew-tabs>
     </v-container>
-    <get-started />
   </div>
 </template>
 
@@ -39,8 +38,7 @@ export default {
     ModuleToolsConvert: () => import('@/modules/tools/ModuleToolsConvert'),
     ModuleToolsOfflineHelper: () =>
       import('@/modules/tools/ModuleToolsOfflineHelper'),
-    ModuleMessageVerify: () => import('@/modules/message/ModuleMessageVerify'),
-    GetStarted: () => import('../components-default/GetStarted')
+    ModuleMessageVerify: () => import('@/modules/message/ModuleMessageVerify')
   },
   data: () => ({
     currentTool: '',
@@ -125,6 +123,11 @@ export default {
 </script>
 
 <style lang="scss">
+.mew-component--tools {
+  background: #f2f4fa;
+  min-height: 100%;
+}
+
 .mew-component--tools.desktop .v-item-group.v-slide-group {
   padding-right: 40px;
   margin-right: 40px;

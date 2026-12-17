@@ -4,9 +4,6 @@ import dappsMaker from './dapps-maker/ru_RU';
 import dappsSubmission from './dapps-submission/ru_RU';
 import home from './home/ru_RU';
 import footer from './footer/ru_RU';
-import gettingStarted from './getting-started/ru_RU';
-import privacyPolicy from './privacy-policy/ru_RU';
-import termsOfService from './terms-of-conditions/ru_RU';
 import accessWallet from './access-wallet/ru_RU';
 import createWallet from './create-wallet/ru_RU';
 import interfaceTranslations from './interface/ru_RU';
@@ -34,9 +31,6 @@ const ru_RU = {
   common: common,
   home: home,
   footer: footer,
-  gettingStarted: gettingStarted,
-  privacyPol: privacyPolicy,
-  termsOfService: termsOfService,
   accessWallet: accessWallet,
   createWallet: createWallet,
   interface: interfaceTranslations,

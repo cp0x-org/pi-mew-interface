@@ -3,7 +3,7 @@ import { toWei } from 'web3-utils';
 import nodeList from '@/utils/networks';
 import { gasPriceTypes } from '@/core/helpers/gasPriceHelper';
 const defaultNetwork = nodeList['ETH'].find(item => {
-  return item.service === 'myetherwallet.com-ws';
+  return item.service === 'publicnode.com';
 });
 
 const state = {
@@ -26,6 +26,9 @@ const state = {
     baseFeePerGas: '0',
     maxPriorityFeePerGas: '0'
   },
+  gasQuoteEpoch: 0,
+  gasQuoteChainId: null,
+  gasQuoteMode: null,
   testing: false,
   darkMode: false
 };

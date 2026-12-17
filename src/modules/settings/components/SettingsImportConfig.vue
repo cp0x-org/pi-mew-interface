@@ -50,7 +50,12 @@ export default {
           Toast('Settings succesfully imported!', {}, SUCCESS);
         })
         .catch(e => {
-          Toast(e.messsage, {}, ERROR);
+          Toast(
+            (e && e.message) ||
+              (typeof e === 'string' ? e : 'Failed to import settings'),
+            {},
+            ERROR
+          );
         });
     }
   }

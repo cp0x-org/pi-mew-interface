@@ -5,9 +5,9 @@ export default {
   name: 'SEPOLIA',
   name_long: 'Sepolia Testnet',
   homePage: 'https://sepolia.dev/',
-  blockExplorer: 'ethVM',
-  blockExplorerTX: 'https://sepolia.ethvm.com/tx/[[txHash]]',
-  blockExplorerAddr: 'https://sepolia.ethvm.com/address/[[address]]',
+  blockExplorer: 'Etherscan',
+  blockExplorerTX: 'https://sepolia.etherscan.io/tx/[[txHash]]',
+  blockExplorerAddr: 'https://sepolia.etherscan.io/address/[[address]]',
   chainID: 11155111,
   tokens: import('@/_generated/tokens/tokens-goerli.json').then(
     val => val.default

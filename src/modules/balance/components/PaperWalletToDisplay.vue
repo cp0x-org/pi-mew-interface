@@ -3,21 +3,22 @@
     <v-container>
       <v-row>
         <v-col cols="12" md="6" class="d-flex align-center mr-auto">
-          <img height="35" src="@/assets/images/icons/logo-mew-dark.png" />
+          <cp0x-brand-logo
+            :height="26"
+            product="MEW"
+            :light="!$vuetify.theme.dark"
+          />
           <div class="greenPrimary--text">
             <span class="mx-3">|</span>Paper Wallet
           </div>
         </v-col>
         <v-col cols="auto">
-          <div class="d-flex align-center mr-3 mb-2">
-            <v-icon color="textDark" class="mr-2" size="20px"
-              >mdi-face-agent</v-icon
-            >
-            <div>support@myetherwallet.com</div>
-          </div>
-          <div class="d-flex align-center mr-3">
+          <div v-if="!isOfflineApp" class="d-flex align-center mr-3">
             <v-icon color="textDark" class="mr-2" size="20px">mdi-web</v-icon>
-            <div>https://www.myetherwallet.com</div>
+            <div>https://mew.cp0x.com</div>
+          </div>
+          <div v-else class="d-flex align-center mr-3">
+            <div>mew cp0x &middot; Offline build</div>
           </div>
         </v-col>
       </v-row>
@@ -110,11 +111,15 @@
 <script>
 import { mapState } from 'vuex';
 import { toChecksumAddress } from '@/core/helpers/addressUtils';
+import Cp0xBrandLogo from '@/core/components/Cp0xBrandLogo.vue';
 
 export default {
   name: 'BalanceAddressPaperWallet',
+  components: {
+    Cp0xBrandLogo
+  },
   computed: {
-    ...mapState('wallet', ['address', 'instance', 'isHardware']),
+    ...mapState('wallet', ['address', 'instance', 'isOfflineApp']),
     key() {
       if (this.showPrivateKey) {
         return this.instance.getPrivateKeyString();

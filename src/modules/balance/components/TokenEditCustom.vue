@@ -5,11 +5,6 @@
     =====================================================================================
     -->
   <mew-overlay
-    :footer="{
-      text: 'Need help?',
-      linkTitle: 'Contact support',
-      link: 'mailto:support@myetherwallet.com'
-    }"
     :show-overlay="open"
     :title="title"
     :close="closeEdit"
@@ -61,7 +56,7 @@
                   <div class="font-weight-medium">{{ token.token }}</div>
                 </div>
               </td>
-              <td>{{ token.balance[0].replace(token.token, '') }}</td>
+              <td>{{ token.balanceDisplay }}</td>
               <td>
                 <div style="max-width: 150px" class="d-flex align-center">
                   <mew-transform-hash :hash="token.address" class="mr-2" />
@@ -104,7 +99,7 @@
             <mew-token-container class="mr-2" :img="token.tokenImg" />
             <div class="font-weight-medium">{{ token.token }}</div>
             <v-spacer></v-spacer>
-            <div>{{ token.balance[0].replace(token.token, '') }}</div>
+            <div>{{ token.balanceDisplay }}</div>
           </div>
           <div class="d-flex align-center">
             <div style="max-width: 150px" class="d-flex align-center">
@@ -157,13 +152,15 @@ export default {
     formattedCustomTokens() {
       return this.customTokens
         ? this.customTokens.map(item => {
-            item.isCustom = true;
-            // Check if token is in hiddenTokens
             const isHidden = this.hiddenTokens.find(token => {
               return item.contract == token.address;
             });
-            item.isHidden = isHidden !== undefined;
-            return this.formatValues(item);
+            return this.formatValues(
+              Object.assign({}, item, {
+                isCustom: true,
+                isHidden: isHidden !== undefined
+              })
+            );
           })
         : [];
     },
@@ -213,15 +210,25 @@ export default {
           delete tokenClone['checkbox'];
           delete tokenClone['id'];
           delete tokenClone['balance'];
+          delete tokenClone['balanceDisplay'];
           if (item.isHidden) this.deleteHiddenToken([tokenClone]);
           else this.setHiddenToken(tokenClone);
         }
       };
-      newObj.balance = [
-        item.balancef
-          ? item.balancef + ' ' + item.symbol
-          : '0' + ' ' + item.symbol
-      ];
+      if (item.balanceStatus === 'error') {
+        newObj.balanceDisplay = 'Unavailable';
+        newObj.balance = ['Unavailable'];
+      } else if (
+        item.balanceStatus === 'loading' ||
+        (item.isCustom && item.balanceStatus !== 'loaded')
+      ) {
+        newObj.balanceDisplay = 'Loading...';
+        newObj.balance = ['Loading...'];
+      } else {
+        const displayVal = item.balancef ? item.balancef : '0';
+        newObj.balanceDisplay = displayVal;
+        newObj.balance = [displayVal + ' ' + item.symbol];
+      }
       newObj.token = item.symbol;
       newObj.address = item.contract;
       newObj.tokenImg = item.img ? item.img : this.network.type.icon;

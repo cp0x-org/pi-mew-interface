@@ -24,6 +24,6 @@ export default {
   gasPriceMultiplier: 1,
   canBuy: false,
   coingeckoID: 'fantom',
-  balanceApi: 'https://partners.mewapi.io/balances/ftm/',
+  balanceApi: '',
   ensEnkryptType: 'FTM'
 };

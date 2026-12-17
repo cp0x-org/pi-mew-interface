@@ -1,191 +1,74 @@
 <template>
-  <div class="header" :style="{ top: `${topOffset}px` }">
-    <div class="container">
-      <div class="row">
-        <div class="col-12">
-          <div
-            class="header__wrapper d-flex align-items-center justify-content-between js-header fixed"
-          >
-            <a href="/" class="header__logo">
-              <logo-component />
-            </a>
-            <div class="header__menu">
-              <a
-                href="https://ccswap.myetherwallet.com/"
-                target="_blank"
-                class="header__menu-link"
-                >Buy Crypto</a
-              >
-              <a
-                href="https://www.myetherwallet.com/how-it-works#swap"
-                class="header__menu-link"
-                >Swap Tokens</a
-              >
-              <!-- <a href="#" class="header__menu-link">Earn</a> -->
-              <div class="header__menu-link header__menu-link--dropdown">
-                More features
-                <div class="header__menu-dropdown">
-                  <div class="header__menu-dropdown-wrap">
-                    <a
-                      href="https://www.myetherwallet.com/staking"
-                      class="header__menu-dropdown-link"
-                      >Staking</a
-                    >
-                    <a
-                      href="https://www.myetherwallet.com/how-it-works#nft"
-                      class="header__menu-dropdown-link"
-                      >NFT</a
-                    >
-                    <!-- <a href="#" class="header__menu-dropdown-link">Networks</a> -->
-                    <a
-                      href="https://www.myetherwallet.com/how-it-works#dapps"
-                      class="header__menu-dropdown-link"
-                      >DApps</a
-                    >
-                  </div>
-                </div>
-              </div>
-              <div class="header__menu-link header__menu-link--dropdown">
-                Resources
-                <div class="header__menu-dropdown">
-                  <div class="header__menu-dropdown-wrap">
-                    <a
-                      href="https://www.myetherwallet.com/blog"
-                      target="_blank"
-                      class="header__menu-dropdown-link"
-                      >Blog</a
-                    >
-                    <a
-                      href="https://help.myetherwallet.com/en/"
-                      target="_blank"
-                      class="header__menu-dropdown-link"
-                      >Help Center</a
-                    >
-                    <a
-                      href="https://www.myetherwallet.com/faq"
-                      target="_blank"
-                      class="header__menu-dropdown-link"
-                      >FAQ</a
-                    >
-                    <a
-                      href="mailto:support@myetherwallet.com"
-                      rel="noopener noreferrer"
-                      target="_blank"
-                      class="header__menu-dropdown-link"
-                      >Customer Support</a
-                    >
-                  </div>
-                </div>
-              </div>
-              <div class="header__menu-link header__menu-link--dropdown">
-                Products
-                <div class="header__menu-dropdown">
-                  <div class="header__menu-dropdown-wrap">
-                    <div class="header__menu-products">
-                      <a
-                        href="https://www.mewwallet.com/"
-                        target="_blank"
-                        class="header__menu-products-item header__menu-products-item--bg"
-                      >
-                        <img
-                          src="@/assets/images/icons/mewwallet-logo.svg"
-                          alt=""
-                        />
-                        <div>
-                          <h6>MEW Mobile App</h6>
-                          <p>Mobile wallet</p>
-                        </div>
-                      </a>
-                      <a
-                        href="https://www.myetherwallet.com/wallet/access"
-                        target="_blank"
-                        class="header__menu-products-item header__menu-products-item--bg"
-                      >
-                        <img src="@/assets/images/icons/mew-logo.svg" alt="" />
-                        <div>
-                          <h6>MEW Portfolio Manager</h6>
-                          <p>Web portfolio interface</p>
-                        </div>
-                      </a>
-                    </div>
-                    <div class="header__menu-products">
-                      <a
-                        href="https://www.enkrypt.com/"
-                        target="_blank"
-                        class="header__menu-products-item"
-                      >
-                        <img
-                          src="@/assets/images/icons/enkrypt-logo.png"
-                          alt=""
-                        />
-                        <div>
-                          <h6>Enkrypt</h6>
-                          <p>Browser extension wallet</p>
-                        </div>
-                      </a>
-                      <a
-                        href="https://www.ethvm.com/"
-                        target="_blank"
-                        class="header__menu-products-item"
-                      >
-                        <img
-                          src="@/assets/images/icons/ethvm-logo.svg"
-                          alt=""
-                        />
-                        <div>
-                          <h6>ethVM</h6>
-                          <p>Blockchain explorer</p>
-                        </div>
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <a
-              href="https://www.myetherwallet.com/wallet/access"
-              target="_blank"
-              class="header__access-button"
-              :style="showAccess"
-            >
-              Access my wallet
-            </a>
-            <a
-              href="javascript:void(0)"
-              class="header__mobile-menu-open"
-              @click="openMobileMenu"
-            >
-              <open-menu />
-            </a>
-          </div>
-        </div>
-      </div>
+  <header class="cp0x-header">
+    <div class="cp0x-header__brand">
+      <router-link
+        :to="{ name: routes.HOME.NAME }"
+        exact-path
+        class="cp0x-header__wordmark"
+        aria-label="cp0x MEW home"
+      >
+        <cp0x-brand-logo :height="22" product="MEW" />
+      </router-link>
+
+      <span v-if="isOfflineApp" class="cp0x-header__offline-pill">
+        Offline mode
+      </span>
     </div>
-  </div>
+
+    <nav v-if="!isOfflineApp" class="cp0x-header__nav" aria-label="Site links">
+      <a class="cp0x-header__link" href="https://pi.cp0x.com">
+        Permissionless Interfaces
+      </a>
+      <a
+        class="cp0x-header__link"
+        href="https://cp0x.com"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        cp0x Referrals
+      </a>
+    </nav>
+
+    <div class="cp0x-header__actions">
+      <router-link
+        v-if="!isAccessSection"
+        class="cp0x-header__cta"
+        :to="{ name: routes.ACCESS_WALLET.NAME }"
+      >
+        Access my wallet
+      </router-link>
+      <button
+        type="button"
+        class="cp0x-header__menu-btn"
+        aria-label="Open menu"
+        @click="openMobileMenu"
+      >
+        <v-icon color="white">mdi-menu</v-icon>
+      </button>
+    </div>
+  </header>
 </template>
 
 <script>
-import LogoComponent from '@/assets/images/icons/logo-component.vue';
-import OpenMenu from '@/assets/images/icons/open-menu.vue';
+import { mapState } from 'vuex';
+import Cp0xBrandLogo from '@/core/components/Cp0xBrandLogo.vue';
 import { ROUTES_HOME } from '@/core/configs/configRoutes';
+import { getDefaultSection } from '@/core/router/defaultSection';
 
 export default {
   name: 'TheDefaultHeader',
   components: {
-    LogoComponent,
-    OpenMenu
+    Cp0xBrandLogo
   },
   data() {
-    return {};
+    return {
+      routes: ROUTES_HOME
+    };
   },
   computed: {
-    showAccess() {
-      return this.$route.name === ROUTES_HOME.ACCESS_WALLET.NAME
-        ? 'visibility: hidden'
-        : '';
-    },
-    topOffset() {
-      return this.$vuetify.breakpoint.mdAndDown ? 0 : 12;
+    ...mapState('wallet', ['isOfflineApp']),
+    isAccessSection() {
+      return getDefaultSection(this.$route, this.isOfflineApp) === 'access';
     }
   },
   methods: {
@@ -196,283 +79,140 @@ export default {
 };
 </script>
 
-<style lang="less" scoped>
-@import '@/assets/styles/headerStyles/theme.less';
-
-.header {
-  height: 75px;
-  position: fixed;
-  left: 0;
+<style lang="scss" scoped>
+.cp0x-header {
+  position: sticky;
   top: 0;
-  width: 100%;
-  z-index: 6;
+  z-index: 20;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  height: 64px;
+  padding: 0 20px;
+  background: #16161f;
 
-  .container {
-    padding-top: 0 !important;
+  @media (min-width: 1024px) {
+    padding-inline: 32px;
   }
 
-  .col-12 {
-    .screen-mobile({
-      padding-top: 0 !important;
-    });
+  @media (min-width: 1680px) {
+    height: 60px;
+    padding-inline: 40px;
   }
 
-  .screen-tablet-header({
-  height: 80px;
-});
-
-  &__wrapper {
-    height: 75px;
-    position: relative;
-
-    .screen-tablet-header({
-    height: 80px;
-  });
-
-    &::after {
-      content: '';
-      border-radius: 52px;
-      background: rgba(255, 255, 255, 0.7);
-      box-shadow: 0px 3px 12px -6px rgba(0, 0, 0, 0.32);
-      backdrop-filter: blur(25px);
-      -webkit-backdrop-filter: blur(25px);
-      width: calc(~'100% + 32px');
-      height: 64px;
-      position: absolute;
-      left: -16px;
-      top: 5px;
-      opacity: 0;
-      z-index: -1;
-      .transition(@property: opacity, @time: 0.3s);
-
-      .screen-tablet-header({
-    width: calc(~'100% + 40px');
-    height: 72px;
-    left: -20px;
-    top: 0;
-    border-radius: 0;
-  });
-    }
-
-    &.fixed {
-      &::after {
-        opacity: 1;
-      }
-    }
+  @media (min-width: 2200px) {
+    height: 58px;
+    padding-inline: 48px;
   }
 
-  &__logo {
-    display: block;
+  @media (min-width: 2900px) {
+    height: 56px;
+    padding-inline: 64px;
   }
 
-  &__menu {
-    .screen-tablet-header({
-    display: none;
-  });
-
-    &-link {
-      font-weight: 500;
-      font-size: 18px;
-      line-height: 64px;
-      color: @black !important;
-      text-decoration: none;
-      .transition(@property: color, @time: 0.3s);
-      margin-left: 32px;
-      display: inline-block;
-      position: relative;
-      cursor: pointer;
-
-      .screen-desktop-min({
-    font-size: 16px;
-    margin-left: 20px;
-  });
-
-      &:first-child {
-        margin-left: 0;
-      }
-
-      &:hover {
-        color: rgba(0, 0, 0, 0.5);
-      }
-
-      &--dropdown {
-        padding-right: 16px;
-
-        &::after {
-          content: '';
-          width: 11px;
-          height: 7px;
-          background-image: url("data:image/svg+xml,%3csvg width='11' height='7' viewBox='0 0 11 7' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath fill-rule='evenodd' clip-rule='evenodd' d='M0.5 0.308105L4.79094 6.43801H6.10171L10.3926 0.308105H8.43959L5.44632 4.5842L2.45305 0.308105H0.5Z' fill='black'/%3e%3c/svg%3e");
-          position: absolute;
-          right: 0px;
-          top: 50%;
-          margin-top: -3.5px;
-          .transition(@property: opacity, @time: 0.3s);
-        }
-
-        &:hover {
-          .header__menu-dropdown {
-            display: block;
-          }
-
-          &::after {
-            opacity: 0.5;
-          }
-        }
-      }
-    }
-
-    &-dropdown {
-      position: absolute;
-      display: none;
-      padding-top: 2px;
-      opacity: 1;
-      margin-left: -20px;
-      .transition(@property: opacity, @time: 0.3s);
-
-      &.visible {
-        display: block;
-      }
-
-      &-wrap {
-        min-width: 240px;
-        padding: 16px 20px;
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.7);
-        box-shadow: 0px 8px 16px -6px rgba(0, 0, 0, 0.32);
-        backdrop-filter: blur(25px);
-        -webkit-backdrop-filter: blur(25px);
-      }
-
-      &-link {
-        display: block;
-        color: @black !important;
-        font-variant-numeric: stacked-fractions;
-        font-feature-settings: 'case' on;
-        font-size: 18px;
-        font-style: normal;
-        font-weight: 500;
-        line-height: normal;
-        .transition(@property: opacity, @time: 0.3s);
-        text-decoration: none;
-        margin-bottom: 24px;
-
-        &:last-child {
-          margin-bottom: 0;
-        }
-
-        &:hover {
-          opacity: 0.5;
-        }
-
-        .screen-desktop-min({
-      font-size: 16px;
-    });
-      }
-    }
-
-    &-products {
-      padding: 4px 0 4px 0;
-      display: flex;
-      justify-content: space-between;
-      width: 584px;
-
-      .screen-desktop-large({
-    width: 290px;
-    display: block;
-  });
-
-      &-item {
-        width: calc(~'50% - 4px');
-        height: 66px;
-        padding: 8px;
-        display: flex;
-        align-items: center;
-        text-decoration: none;
-        .transition(@property: background-color, @time: 0.3s);
-        border-radius: 16px;
-
-        .screen-desktop-large({
-    width: calc(~'100%');
-  });
-
-        &:hover {
-          background-color: rgba(0, 0, 0, 0.05);
-        }
-
-        img {
-          width: 50px;
-          border-radius: 16px;
-          margin-right: 16px;
-        }
-
-        &--bg {
-          img {
-            background: #fff;
-            box-shadow: 0 1.35px 5.4px 0 rgba(0, 0, 0, 0.1);
-          }
-        }
-
-        h6 {
-          color: @black !important;
-          font-size: 18px;
-          font-style: normal;
-          font-weight: 700;
-          line-height: normal;
-          margin: 0 0 4px 0;
-
-          .screen-desktop-min({
-    font-size: 16px;
-  });
-        }
-
-        p {
-          color: rgba(0, 0, 0, 0.64);
-          font-size: 14px;
-          font-style: normal;
-          font-weight: 400;
-          line-height: normal;
-          margin: 0;
-        }
-      }
-    }
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
   }
 
-  &__access-button {
-    display: block;
+  &__wordmark {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
     text-decoration: none;
-    padding: 8px 18px 8px 16px;
-    border-radius: 24px;
-    background-color: @black !important;
-    color: @white !important;
-    height: 40px;
-    font-weight: 500;
-    font-size: 18px;
-    line-height: 24px;
-    letter-spacing: 0.6px;
-    .transition(@property: opacity, @time: 0.3s);
+    transition: opacity 0.2s ease;
 
     &:hover {
-      opacity: 0.5;
+      opacity: 0.85;
     }
-
-    .screen-tablet-header({
-    display: none;
-  });
-
-    .screen-desktop-min({
-  font-size: 16px;
-});
   }
 
-  &__mobile-menu {
-    &-open {
-      display: none;
-      text-decoration: none;
+  &__offline-pill {
+    font-size: 11px;
+    font-weight: 600;
+    color: #2cfffe;
+    background: #0d2a34;
+    border: 1px solid #124554;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
 
-      .screen-tablet-header({
-      display: block;
-    });
+  &__nav {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-left: 8px;
+
+    @media (max-width: 1023px) {
+      display: none;
+    }
+  }
+
+  &__link {
+    font-size: 15px;
+    font-weight: 500;
+    color: #8a8a9c !important;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.16s ease;
+
+    &:hover {
+      color: #c9c9d6 !important;
+    }
+
+    &[aria-current='page'],
+    &.router-link-exact-active {
+      color: #e8e8ef !important;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    margin-inline-start: auto;
+  }
+
+  &__cta {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: #05c0a5;
+    color: #ffffff !important;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: opacity 0.16s ease;
+
+    &:hover {
+      opacity: 0.88;
+    }
+
+    @media (max-width: 600px) {
+      display: none;
+    }
+  }
+
+  &__menu-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+
+    @media (max-width: 1023px) {
+      display: inline-flex;
     }
   }
 }

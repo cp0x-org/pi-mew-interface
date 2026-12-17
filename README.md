@@ -1,125 +1,92 @@
-<img src="./src/assets/images/presskit/logo-dark.png" width="300px"/>
+# Permissionless MEW Interface by cp0x
 
-[![Website](https://img.shields.io/website-up-down-green-red/http/myetherwallet.com.svg?label=MyEtherWallet.com\&style=flat-square)](http://www.MyEtherWallet.com/)
-[![Github All Releases](https://img.shields.io/github/downloads/MyEtherWallet/MyEtherWallet/total.svg?style=flat-square)](https://www.github.com/MyEtherWallet/MyEtherWallet/releases)
-[![GitHub issues](https://img.shields.io/github/issues-raw/MyEtherWallet/MyEtherWallet.svg?style=flat-square)](https://github.com/MyEtherWallet/MyEtherWallet/issues)
-[![GitHub package version](https://img.shields.io/github/package-json/v/MyEtherWallet/MyEtherWallet.svg?style=flat-square)](https://github.com/MyEtherWallet/MyEtherWallet/blob/main/package.json)
-![GitHub contributors](https://img.shields.io/github/contributors/MyEtherWallet/MyEtherWallet.svg?style=flat-square) [![Codecov badge](https://img.shields.io/codecov/c/github/MyEtherWallet/MyEtherWallet/develop.svg?style=flat-square)](https://codecov.io/github/MyEtherWallet/MyEtherWallet?branch=develop)
+Live at [mew.cp0x.com](https://mew.cp0x.com/), part of [Permissionless Interfaces by cp0x](https://pi.cp0x.com).
 
-MyEtherWallet is a doorway to the Ethereum blockchain, allowing users to manage their own funds without a centralized platform. - <i>Stephen, #MEWForce</i>
+An open-source, permissionless Ethereum wallet interface built on [MyEtherWallet v6.9.29](https://github.com/MyEtherWallet/MyEtherWallet/releases/tag/v6.9.29) (MIT License). The upstream battle-tested cryptography, wallet derivation, and transaction signing handlers are preserved without logic changes while removing geoblocking, address screening, analytics telemetry, and mandatory third-party MEW backends.
 
-!["MyEtherWallet Logo](./src/assets/images/backgrounds/bg-homepage-spaceman.svg "MyEtherWallet")
+## What changed vs upstream MEW v6.9.29
 
-## Philosophy
+- **Zero changes to crypto and signing core**: software key derivation (`Keystore`, `Mnemonic`, `Private Key`), transaction construction, and hardware wallet signing handlers remain verbatim from `v6.9.29` (only Trezor manifest contact metadata is updated).
+- **No geoblocking, screening, or telemetry**: removed EU/IP geo checks, Amplitude/Sentry/Matomo analytics, and proprietary MEW swap/buy-sell/staking/marketing surfaces.
+- **Direct HTTPS-only RPCs with runtime configuration**: replaced MEW-hosted WebSocket backends with verified HTTPS JSON-RPC endpoints, automatic endpoint fallback, Custom RPC override (with strict `eth_chainId` verification and fail-closed handling), and runtime `/config.json`.
+- **Private Key access and Offline Signing**: restored direct Private Key wallet access alongside Keystore, Mnemonic, Hardware Wallets, Browser Wallets, and optional WalletConnect; supports EIP-1559 Offline Helper and air-gapped `file://` builds with zero network requests.
+- **Hardened gas and balance state**: coalesced gas-quote fetching with explicit EIP-1559 `eth_maxPriorityFeePerGas` support, conservative fallback bounds, exact fractional multipliers, and explicit loading/unavailable states for native and custom ERC-20 token balances.
 
-* <b>Empower the people</b>: Give people the ability to interact with the Ethereum blockchain easily, without having to run a full node.
-* <b>Make it easy & free</b>: Everyone should be able to create a wallet and send Ether & Tokens without additional cost.
-* <b>People are the Priority</b>: People are the most important & their experience trumps all else. If monetization worsens the experience, we don't do it. (e.g. ads)
-* <b>A learning experience, too</b>: We want to educate about Ethereum, security, privacy, the importance of controlling your own keys, how the blockchain works, and how Ethereum and blockchain technologies enable a better world.
-* <b>If it can be hacked, it will be hacked</b>: Never save, store, or transmit secret info, like passwords or keys.
-* <b>Offline / Client-Side</b>: User should be able to run locally and offline without issue.
-* <b>Private</b>: No tracking!!! No emails. No ads. No demographics. We don't even know how many wallets have been generated, let alone who / what / where you are.
-* <b>Open source & auditable</b>
+## Runtime configuration (`/config.json`)
 
-## MEW Around the Web
+`public/config.json` is ignored by git so private RPC keys are never committed. Copy the example for local development:
 
-* [Website: https://www.myetherwallet.com/](https://www.myetherwallet.com/)
-* MEW Wallet:
-  * [IOS App](https://apps.apple.com/us/app/mew-wallet-ethereum-and-defi/id1464614025)
-  * [Android App](https://play.google.com/store/apps/details?id=com.myetherwallet.mewwallet\&hl=en_US\&gl=US)
-* [EthVM Blockchain explorer](https://www.ethvm.com/)
-* [Enkrypt: https://www.enkrypt.com](https://www.enkrypt.com)
-* [MEW Team](https://team.myetherwallet.com/)
-* [Blog](https://www.myetherwallet.com/blog)
-* [MEW Help Center](https://help.myetherwallet.com/)
-* [FB: https://www.facebook.com/MyEtherWallet/](https://www.facebook.com/MyEtherWallet/)
-* [Twitter: https://twitter.com/myetherwallet](https://twitter.com/myetherwallet)
-* [YouTube: https://www.youtube.com/channel/UCQU5QbObwmaHNEMsuX3uQKA](https://www.youtube.com/channel/UCQU5QbObwmaHNEMsuX3uQKA)
-* [Instagram: https://www.instagram.com/myetherwallet/](https://www.instagram.com/myetherwallet/)
-* [Vkontakte: https://vk.com/public190491855](https://vk.com/public190491855)
-* [Medium: https://medium.com/@myetherwallet](https://medium.com/@myetherwallet)
-* [Telegram: https://t.me/myetherwallet](https://t.me/myetherwallet)
-* [Github MEW Repo: https://github.com/MyEtherWallet/MyEtherWallet](https://github.com/MyEtherWallet/MyEtherWallet)
-* [Github MEW Org: https://github.com/MyEtherWallet](https://github.com/MyEtherWallet)
-* [Github Latest Releases: https://github.com/MyEtherWallet/MyEtherWallet/releases/latest](https://github.com/MyEtherWallet/MyEtherWallet/releases/latest)
-* MEW ETH Donation Address: 0xDECAF9CD2367cdbb726E904cD6397eDFcAe6068D (mewtopia.eth)
-* MEW BTC Donation Address: 1DECAF2uSpFTP4L1fAHR8GCLrPqdwdLse9
+```bash
+cp public/config.example.json public/config.json
+```
 
-## Bug / Feature Request
+Schema:
 
-If you find a bug, or want a new feature added, please submit it on the [Github Issues](https://github.com/MyEtherWallet/MyEtherWallet/issues)
+```json
+{
+  "rpcUrls": {
+    "1": ["https://your-eth-rpc.example", "https://ethereum-rpc.publicnode.com"],
+    "42161": ["https://arbitrum-one-rpc.publicnode.com"],
+    "10": ["https://optimism-rpc.publicnode.com"],
+    "8453": ["https://base-rpc.publicnode.com"],
+    "137": ["https://polygon-bor-rpc.publicnode.com"],
+    "56": ["https://bsc-rpc.publicnode.com"],
+    "100": ["https://gnosis-rpc.publicnode.com"],
+    "11155111": ["https://ethereum-sepolia-rpc.publicnode.com"]
+  },
+  "walletConnectProjectId": ""
+}
+```
 
-## Getting started
+- Keys inside `rpcUrls` are decimal EVM chain IDs mapped to a single HTTPS URL or an ordered fallback array of HTTPS URLs (`ws://` and `wss://` are rejected fail-closed).
+- `walletConnectProjectId` enables WalletConnect v2 when set; leave empty to hide WalletConnect without broken relay calls.
+- Any user can still override the active network RPC directly in the UI via **Select Network & RPC**.
 
-1. Open terminal
-2. Clone the repo: `git clone git@github.com:MyEtherWallet/MyEtherWallet.git`
-3. go into repo: `cd MyEtherWallet`
-4. run `git checkout develop`
-5. run `npm ci` to install node packages.
-6. run `npm update` and update packages indicated by the script or add the packages to `package-test.js`
-7. run `npm run build:nohash` and open the `index.html` file within the `/dist` folder. You can also build the offline version by running `npm run build:offline` and opening the `index.html` file from the `/dist` folder with your preferred browser
+## Local development and builds
 
-### To start the local dev environment, follow everything above and skip step 7
+Requires **Node.js 14** (`14.21.3`) and **npm 8.8.x** (`.npmrc` sets `legacy-peer-deps=true`):
 
-1. start `npm run dev`
-2. App should be running in `https://localhost:8080`
+```bash
+npm install
+npm run build:detox-online    # Production web build (dist/)
+npm run build:detox-offline   # Air-gapped file:// offline build (dist/)
+```
 
-EACCESS issue can be resolved by running: `sudo chown -R $(whoami) ~/.npm`
+### Running unit tests
 
-For other issues, try the steps shown here: <https://github.com/MyEtherWallet/MyEtherWallet/issues/1182#issuecomment-506342875> by @tomwalton78
+```bash
+NODE_OPTIONS="--unhandled-rejections=strict" npx vue-cli-service test:unit \
+  tests/unit/specs/detox-security-rpc.spec.js \
+  tests/unit/specs/gas-balance-state.spec.js \
+  tests/unit/specs/toast-and-sw.spec.js \
+  tests/unit/specs/src/modules/address-book/ModuleAddressBook.mounted.spec.js \
+  tests/unit/specs/src/modules/confirmation/parseNftData.spec.js
+```
 
-For step 7, you may run into a memory heap problem, rerun the script using `NODE_OPTIONS=--max-old-space-size=8192 npm run build:nohash` or `NODE_OPTIONS=--max-old-space-size=8192 npm run build:offline`
-P.S if you want Intercom to be enabled locally, create a `.env` file and add `INTERCOM_ID={yourIntercomKey}` otherwise Intercom will be disabled.
+### Offline air-gapped usage
 
-## Integrations
+Build with `npm run build:detox-offline`, verify the bundle checksum, transfer `dist/` to an air-gapped machine, and open `dist/index.html` directly via `file://`. The offline build makes zero HTTP, HTTPS, or WebSocket requests and supports creating wallets, signing EIP-1559 / legacy transactions, and exporting signed raw transactions for broadcast via the online Offline Helper.
 
-### Hardware Wallets
+## Docker deployment
 
-Prior to submitting a request to integrate a hardware wallet, please review hardware wallet requirements that followed recent updates on MyEtherWallet and Ethereum protocol.
+The container serves the static online build via `nginx:1.27-alpine` on port `80` with `Cache-Control: no-store` for `/config.json` and `/index.html` (service worker caching is disabled).
 
-*A Hardware wallet must meet the following minimum requirements:*
+```bash
+docker build -t pi-mew-interface .
+docker run -d -p 127.0.0.1:3020:80 \
+  -v /path/to/config.json:/usr/share/nginx/html/config.json:ro \
+  pi-mew-interface
+```
 
-1. Message signing
-2. Data signing
-3. Must be able to sign other ethereum-based chains, specifically, Matic and BSC.
-4. EIP1559 signing
+If no config volume is mounted, the image falls back to the keyless public RPC endpoints from `public/config.example.json`.
 
-Reach out to us at <integrations@myetherwallet.com>, so we can determine if we will be able to integrate your hardware wallet.
+## License and Attribution
 
-### DApps
+Based on [MyEtherWallet](https://github.com/MyEtherWallet/MyEtherWallet) v6.9.29, licensed under the [MIT License](./LICENSE).
 
-Please fill out the form [here](https://www.myetherwallet.com/dapp-submission). We will reach out to you as soon as we can.
+## Links
 
-## Verify Signature with GPG library
-
-### Step 1:
-
-Download GPG file found in the repo https://github.com/MyEtherWallet/MyEtherWallet/blob/main/MEW-PUP-KEY-GPG
-
-### Step 2:
-
-Download signed (file with `.sig` extension) and the corresponding unsigned file (file with the same name and `.zip` extension)
-
-### Step 3:
-
-Open terminal and import downloaded public key:\
-`gpg --import <MEW-PUP-KEY-GPG path>`
-
-### Step 4:
-
-Verify signature:\
-`gpg --verify MyEtherWallet-<version>.zip.sig MyEtherWallet-<version>.zip`
-
-Example output:
-
-    $ gpg --verify MyEtherWallet-v6.9.22-hotfix.1.zip.sig MyEtherWallet-v6.9.22-hotfix.1.zip
-    gpg: Signature made Mon Jun 30 12:17:24 2025 PDT
-    gpg:                using RSA key 2FCA4A1E3AF4278F7AD3B7637F059C0F7B9A12F0
-    gpg: Good signature from "MyEtherWallet Inc <support@myetherwallet.com>" [unknown]
-    gpg: WARNING: This key is not certified with a trusted signature!
-    gpg:          There is no indication that the signature belongs to the owner.
-
-## NOTE
-
-The warning is normal since you haven't marked the `MEW-PUP-KEY-GPG` key as "trusted" in your GPG keyring.\
-You can ignore the warning or add it to your trusted keys in your GPG keyring
+- Website: [mew.cp0x.com](https://mew.cp0x.com/)
+- Permissionless Interfaces: [pi.cp0x.com](https://pi.cp0x.com/)
+- Twitter: [@cp0xdotcom](https://x.com/cp0xdotcom)
+- Telegram: [@cp0xdotcom](https://t.me/cp0xdotcom)

@@ -33,15 +33,9 @@
       <template #dialogBody>
         <v-card-text ref="scrollableContent" class="py-0 px-4 px-md-0">
           <div class="px-4 py-6 pr-6 textBlack2--text border-radius--5px mb-5">
-            <b>Please double check everything.</b> MEW team will not be able to
-            reverse your transaction once it's submitted. You will still be
-            charged gas fee even if the transaction fails.
-            <a
-              :href="getArticle('my-txn-failed-charged')"
-              target="_blank"
-              rel="noopener noreferrer"
-              >Learn more.</a
-            >
+            <b>Please double check everything.</b> Transactions cannot be
+            reversed once submitted. You will still be charged a network gas fee
+            even if the transaction fails.
             <span v-if="isSwap">
               {{ ' ' }} This swap is powered by {{ parsedProvider.name }}
             </span>
@@ -307,11 +301,7 @@ export default {
   mixins: [handlerAnalytics],
   data() {
     return {
-      footer: {
-        text: 'Need help?',
-        linkTitle: 'Contact support',
-        link: 'mailto:support@myetherwallet.com'
-      },
+      footer: {},
       showTxOverlay: false,
       showSignOverlay: false,
       showSuccessModal: false,
@@ -350,7 +340,6 @@ export default {
     ...mapGetters('external', ['fiatValue']),
     ...mapGetters('global', ['network', 'getFiatValue']),
     ...mapGetters('wallet', ['hasGasPriceOption']),
-    ...mapGetters('article', ['getArticle']),
     ...mapState('addressBook', ['addressBookStore']),
     parsedProvider() {
       return providersDetail[this.swapInfo.selectedProvider?.provider];
@@ -631,15 +620,7 @@ export default {
     EventBus.$off(EventNames.SHOW_MSG_CONFIRM_MODAL);
     EventBus.$off(EventNames.SHOW_CROSS_CHAIN_MODAL);
   },
-  mounted() {
-    if (this.isOfflineApp) {
-      this.footer = {
-        text: 'Need help? Email us at support@myetherwallet.com',
-        linkTitle: '',
-        link: ''
-      };
-    }
-  },
+  mounted() {},
   methods: {
     shouldDisplayDetail(name) {
       if (this.hasGasPriceOption && name === 'Gas Price') {

@@ -1,27 +1,29 @@
 <template>
-  <div>
+  <div
+    class="cp0x-default-shell d-flex flex-column"
+    :class="{ 'cp0x-default-shell--dark': darkSurface }"
+  >
     <the-default-header @openMobileMenu="handleOpen" />
-    <v-main class="js-body">
+    <the-section-nav />
+    <v-main class="js-body flex-grow-1">
       <router-view />
     </v-main>
     <the-default-footer />
     <the-mobile-menu :is-open="mobileOpen" @closeMobileMenu="handleClose" />
-    <gdpr-banner />
   </div>
 </template>
 
 <script>
 import { mapState } from 'vuex';
+import { isDarkDefaultSection } from '@/core/router/defaultSection';
 
 export default {
   name: 'TheDefaultView',
   components: {
     TheDefaultHeader: () => import('./components-default/TheDefaultHeader'),
+    TheSectionNav: () => import('./components-default/TheSectionNav'),
     TheMobileMenu: () => import('./components-default/TheMobileMenu'),
-    NewLookBanner: () => import('./components-default/NewLookBanner'),
-    TheDefaultFooter: () => import('./components-default/TheDefaultFooter'),
-    TheEnkryptPopup: () => import('./components-default/TheEnkryptPopup'),
-    GdprBanner: () => import('./components-default/GDPRBanner')
+    TheDefaultFooter: () => import('./components-default/TheDefaultFooter')
   },
   data() {
     return {
@@ -29,7 +31,10 @@ export default {
     };
   },
   computed: {
-    ...mapState('wallet', ['isOfflineApp'])
+    ...mapState('wallet', ['isOfflineApp']),
+    darkSurface() {
+      return isDarkDefaultSection(this.$route, this.isOfflineApp);
+    }
   },
   methods: {
     handleOpen() {
@@ -41,3 +46,14 @@ export default {
   }
 };
 </script>
+
+<style lang="scss" scoped>
+.cp0x-default-shell {
+  min-height: 100vh;
+  background: #f2f4fa;
+
+  &--dark {
+    background: #16161f;
+  }
+}
+</style>

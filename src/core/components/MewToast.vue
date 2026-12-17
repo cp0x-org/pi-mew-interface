@@ -111,6 +111,7 @@ export default {
   data() {
     return {
       showsToast: false,
+      timerId: null,
       toastTypes: {
         warning: 'warning',
         error: 'error',
@@ -122,10 +123,16 @@ export default {
   watch: {
     showsToast(newVal) {
       this.$nextTick(() => {
-        this.$refs.toast.showScroll();
+        if (
+          this.$refs.toast &&
+          typeof this.$refs.toast.showScroll === 'function'
+        ) {
+          this.$refs.toast.showScroll();
+        }
       });
 
       if (!newVal) {
+        this.clearTimer();
         this.$emit('closed');
       }
     }
@@ -133,8 +140,18 @@ export default {
   mounted() {
     this.setTimer();
   },
+  beforeDestroy() {
+    this.clearTimer();
+  },
   methods: {
+    clearTimer() {
+      if (this.timerId !== null) {
+        clearTimeout(this.timerId);
+        this.timerId = null;
+      }
+    },
     close() {
+      this.clearTimer();
       this.showsToast = false;
     },
     onClick() {
@@ -176,8 +193,12 @@ export default {
       }
     },
     setTimer() {
+      this.clearTimer();
       if (this.duration > 0 && this.showsToast === true && !this.persistent) {
-        setTimeout(() => (this.showsToast = false), this.duration);
+        this.timerId = setTimeout(() => {
+          this.timerId = null;
+          this.showsToast = false;
+        }, this.duration);
       }
     }
   }

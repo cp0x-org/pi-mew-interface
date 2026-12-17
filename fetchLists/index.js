@@ -3,72 +3,12 @@ const fs = require('fs');
 const configs = require('./configs');
 const contractList = require('./lists/contracts.json');
 const tokensList = require('./lists/tokens.json');
-const IMAGE_PROXY = 'https://img.mewapi.io/?image=';
-const v4 = require('uuid').v4;
+const IMAGE_PROXY = '';
 if (!fs.existsSync(configs.GENERATED_FOLDER_PATH)) {
   fs.mkdirSync(configs.GENERATED_FOLDER_PATH);
 }
-const getFormattedList = async (url, network) => {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': v4()
-    }
-  });
-  const data = await response.json();
-  const tokens = Object.values(data.tokens).reduce((currVal, t) => {
-    if (t && t.address !== '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee') {
-      t.contract_address = t.address.toLowerCase();
-      t.icon = IMAGE_PROXY + t.logoURI;
-      t.icon_png = IMAGE_PROXY + encodeURIComponent(t.logoURI);
-      t.network = network;
-      delete t.logoURI;
-      delete t.chainId;
-
-      currVal.push(t);
-    }
-    return currVal;
-  }, []);
-  return tokens;
-};
-
-const fetchOneInchLists = async () => {
-  const ethTokens = await getFormattedList(
-    'https://partners.mewapi.io/oneinch/v5.2/1/tokens',
-    'eth'
-  );
-  const bscTokens = await getFormattedList(
-    'https://partners.mewapi.io/oneinch/v5.2/56/tokens',
-    'bsc'
-  );
-  const maticTokens = await getFormattedList(
-    'https://partners.mewapi.io/oneinch/v5.2/137/tokens',
-    'matic'
-  );
-  return {
-    eth: ethTokens,
-    bsc: bscTokens,
-    matic: maticTokens
-  };
-};
-const fetchCGtokenList = async () => {
-  const ethTokens = await getFormattedList(
-    'https://requestcache.mewapi.io/?url=https://tokens.coingecko.com/ethereum/all.json',
-    'eth'
-  );
-  const bscTokens = await getFormattedList(
-    'https://requestcache.mewapi.io/?url=https://tokens.coingecko.com/binance-smart-chain/all.json',
-    'bsc'
-  );
-  const maticTokens = await getFormattedList(
-    'https://requestcache.mewapi.io/?url=https://tokens.coingecko.com/polygon-pos/all.json',
-    'matic'
-  );
-  return {
-    eth: ethTokens,
-    bsc: bscTokens,
-    matic: maticTokens
-  };
-};
+const fetchOneInchLists = async () => ({});
+const fetchCGtokenList = async () => ({});
 const fetchContracts = async () => {
   try {
     if (!fs.existsSync(configs.CONTRACTS_PATH)) {
@@ -126,10 +66,8 @@ const fetchMasterFile = async () => {
         tokens.forEach(token => {
           token.contract_address = token.contract_address.toLowerCase();
           token.address = token.contract_address;
-          if (token.icon !== '') {
-            token.icon = IMAGE_PROXY + token.icon;
-            token.icon_png = IMAGE_PROXY + encodeURIComponent(token.icon_png);
-          }
+          token.icon = IMAGE_PROXY;
+          token.icon_png = IMAGE_PROXY;
           delete token.link;
           if (!networkTokens[token.network]) networkTokens[token.network] = {};
           networkTokens[token.network][token.address] = token;
@@ -184,24 +122,9 @@ const fetchMasterFile = async () => {
   }
 };
 const fetchPlatformCoinList = async () => {
-  const list = await fetch(
-    'https://api.coingecko.com/api/v3/coins/list?include_platform=true'
-  )
-    .then(res => res.json())
-    .then(l => {
-      const idmap = {};
-      l.forEach(t => {
-        const vals = Object.values(t.platforms);
-        vals.forEach(val => {
-          if (val && !idmap[val]) idmap[val] = t.id;
-        });
-      });
-      return idmap;
-    })
-    .catch(console.error);
   fs.writeFileSync(
     configs.MASTER_FILE_PATH + '/platformlist.json',
-    JSON.stringify(list)
+    JSON.stringify({})
   );
 };
 const run = async () => {

@@ -10,25 +10,15 @@ module.exports = {
   'create wallet tests': browser => {
     // start browser
     startBrowser(browser)
-      // actual test starts here
       // wait and find create wallet button
       .waitForElementVisible('css selector', '.HomeCreateWallet')
       .click('css selector', '.HomeCreateWallet')
 
       // successfully navigated to create wallet
       .assert.urlContains('/wallet/create')
-      .waitForElementVisible('css selector', '.CreateWalletSoftware');
-    browser.execute(function () {
-      document.querySelector('.CreateWalletSoftware').click();
-    });
-    // select and fill in password
-    browser.assert
-      .urlContains('wallet/create/software?type=overview')
-      .waitForElementVisible(
-        'css selector',
-        '.CreateWalletSoftwareOverviewKeystore'
-      )
-      .click('css selector', '.CreateWalletSoftwareOverviewKeystore')
+      .waitForElementVisible('css selector', '.CreateWalletKeystoreCard')
+      .click('css selector', '.CreateWalletKeystoreCard')
+      .assert.urlContains('wallet/create/keystore')
       .waitForElementVisible('.CreateWalletKeystorePasswordInput')
       .setValue(
         '.CreateWalletKeystorePasswordInput * input',

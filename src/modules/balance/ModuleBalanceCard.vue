@@ -1,10 +1,20 @@
 <template>
   <div class="component--wallet-card theBalanceCard">
     <div class="mew-card drop-shadow">
-      <img
-        :src="'https://mewcard.mewapi.io/?address=' + address"
-        alt="MEW Card"
-        @load="animateMewCard()"
+      <div
+        class="detox-card-bg"
+        style="
+          width: 100%;
+          height: 100%;
+          background: linear-gradient(
+            135deg,
+            #16161f 0%,
+            #0d2a34 62%,
+            #124554 100%
+          );
+          border: 1px solid rgba(45, 255, 254, 0.25);
+          border-radius: 16px;
+        "
       />
     </div>
     <div class="info-container pl-8 pr-5 py-4 text-shadow">
@@ -80,6 +90,7 @@
             <template #activatorSlot>
               <div
                 class="justify-start d-flex align-center info-container--addr monospace"
+                style="text-transform: none"
               >
                 {{ addrFirstSix }}
                 <v-icon class="info-container--addr pt-1"
@@ -117,6 +128,12 @@
           type="heading"
           class="theme-dark-heading"
         ></v-skeleton-loader>
+        <div
+          v-else-if="balanceStatus === 'error'"
+          class="mew-subtitle text-shadow white--text"
+        >
+          Unavailable
+        </div>
         <div v-else class="mew-subtitle text-shadow white--text">
           {{ totalWalletBalance }}
           <span
@@ -137,6 +154,12 @@
           =====================================================================================
           -->
           <v-skeleton-loader v-if="loadingWalletInfo" type="text" width="100" />
+          <div
+            v-else-if="balanceStatus === 'error'"
+            class="info-container--text-chain-balance"
+          >
+            RPC unavailable
+          </div>
           <div
             v-else-if="!isTestNetwork"
             class="info-container--text-chain-balance"
@@ -257,7 +280,6 @@
 </template>
 
 <script>
-import anime from 'animejs/lib/anime.es.js';
 import { mapGetters, mapActions, mapState } from 'vuex';
 import clipboardCopy from 'clipboard-copy';
 import { isEmpty } from 'lodash';
@@ -305,7 +327,8 @@ export default {
       'identifier',
       'isHardware',
       'isOfflineApp',
-      'loadingWalletInfo'
+      'loadingWalletInfo',
+      'balanceStatus'
     ]),
     ...mapGetters('external', ['totalTokenFiatValue']),
     ...mapGetters('global', ['network', 'isTestNetwork', 'getFiatValue']),
@@ -494,7 +517,7 @@ export default {
      * refreshes the token and eth balance
      */
     refresh() {
-      this.setTokenAndEthBalance();
+      this.setTokenAndEthBalance({ force: true });
     },
     /**
      * calls hardware wallet show address function
@@ -513,22 +536,6 @@ export default {
             this.showVerify = false;
             Toast(e.message, {}, ERROR);
           });
-      }
-    },
-    /**
-     * Animates wallet card
-     */
-    animateMewCard() {
-      const el = document.querySelector('.mew-card');
-      if (el) {
-        el.style.opacity = 0;
-        anime({
-          targets: el,
-          opacity: 1,
-          delay: 1300,
-          duration: 500,
-          easing: 'easeInOutQuad'
-        });
       }
     },
     /**

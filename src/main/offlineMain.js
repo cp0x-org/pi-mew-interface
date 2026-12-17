@@ -26,7 +26,6 @@ import LottieAnimation from '@/core/directives/lottie';
 import lokalise from '@/core/filters/lokalise';
 
 // etc
-import '@/core/plugins/registerServiceWorker';
 import vuetify from '@/core/plugins/vuetify';
 import i18n from './i18n';
 
@@ -40,6 +39,12 @@ Vue.filter('lokalise', lokalise);
 Vue.use(Router);
 Vue.use(Vuex);
 Vue.config.productionTip = false;
+Vue.prototype.$amplitude = {
+  track: () => {},
+  setOptOut: () => {},
+  identify: () => {},
+  reset: () => {}
+};
 new Vue({
   el: '#app',
   i18n,

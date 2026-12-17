@@ -10,11 +10,10 @@
     >
       <template #prepend>
         <mew-popup
-          :footer="footer"
           :show="isOpenNetworkOverlay || !validNetwork"
           :title="
             validNetwork
-              ? 'Select Network'
+              ? 'Select Network & RPC'
               : 'Current network is not supported. Select a network below.'
           "
           content-size="large"
@@ -32,39 +31,31 @@
         </mew-popup>
         <div class="pa-5 pb-3">
           <div class="mt-2 mb-4 d-flex align-center justify-space-between">
-            <!-- ================================================================================== -->
-            <!-- MEW logo -->
-            <!-- ================================================================================== -->
-            <router-link :to="offlineModeRoute">
-              <img width="120" src="@/assets/images/icons/logo-mew.svg" />
+            <router-link
+              :to="offlineModeRoute"
+              class="text-decoration-none d-inline-flex align-center"
+            >
+              <cp0x-brand-logo :height="22" product="MEW" />
             </router-link>
 
-            <!-- ================================================================================== -->
-            <!-- Close Navigation Bar for xs-md screens -->
-            <!-- ================================================================================== -->
-            <v-btn icon class="d-block d-lg-none" @click="navOpen = false">
+            <v-btn
+              icon
+              class="d-block d-lg-none"
+              aria-label="Close navigation menu"
+              @click="navOpen = false"
+            >
               <v-icon color="white">mdi-close</v-icon>
             </v-btn>
           </div>
 
-          <!-- ================================================================================== -->
-          <!-- Wallet balance card -->
-          <!-- ================================================================================== -->
           <balance-card :sidemenu-status="navOpen" />
         </div>
       </template>
 
-      <!-- ================================================================================== -->
-      <!-- Wallet Side Nav -->
-      <!-- ================================================================================== -->
       <v-list dense>
         <v-list-item-group>
           <template v-for="(item, idx) in sectionOne">
-            <v-list-item
-              v-if="shouldShow(item.route)"
-              :key="item + idx + 1"
-              :to="item.route"
-            >
+            <v-list-item :key="item.title + idx + 1" :to="item.route">
               <v-list-item-icon class="mx-3">
                 <img
                   width="24"
@@ -81,12 +72,6 @@
                   {{ item.title }}
                 </v-list-item-title>
               </v-list-item-content>
-              <div
-                v-if="item.hasNew"
-                class="new-dapp-label white--text mew-label px-1"
-              >
-                NEW
-              </div>
             </v-list-item>
           </template>
         </v-list-item-group>
@@ -98,8 +83,7 @@
         <v-list-item-group>
           <template v-for="(item, idx) in sectionTwo">
             <v-list-item
-              v-if="shouldShow(item.route)"
-              :key="item + idx"
+              :key="item.title + idx"
               :to="item.route"
               :active-class="item.route ? '' : 'remove-active-class'"
               @click="item.fn ? item.fn() : () => {}"
@@ -120,12 +104,6 @@
                   {{ item.title }}
                 </v-list-item-title>
               </v-list-item-content>
-              <div
-                v-if="item.hasNew"
-                class="new-dapp-label white--text mew-label px-1"
-              >
-                NEW
-              </div>
             </v-list-item>
           </template>
         </v-list-item-group>
@@ -136,10 +114,9 @@
       <v-list v-if="!isOfflineApp" dense>
         <v-list-item-group>
           <template v-for="(item, idx) in sectionThree">
-            <!-- Sub-menu items -->
             <v-list-group
               v-if="item.children"
-              :key="item + idx + 2"
+              :key="item.title + idx + 2"
               prepend-icon=""
               :value="expendSubMenu(item.children)"
             >
@@ -166,7 +143,6 @@
                 dense
                 class="pl-4"
                 :to="child.route"
-                @click="child.fn ? child.fn() : () => {}"
               >
                 <v-list-item-content>
                   <v-list-item-title
@@ -186,7 +162,7 @@
       <v-list dense>
         <v-list-item
           v-for="(item, idx) in sectionFour"
-          :key="item + idx"
+          :key="item.title + idx"
           :to="item.route"
           @click="item.fn()"
         >
@@ -214,18 +190,23 @@
           />
         </div>
 
-        <div v-if="online" class="mt-3 px-8">
+        <div class="mt-3 px-8 pb-4">
           <div class="d-flex align-center justify-space-between">
+            <span v-if="isOfflineApp" class="label-text">Offline build</span>
             <a
-              :href="`https://github.com/MyEtherWallet/MyEtherWallet/releases/tag/v${version}`"
+              v-else-if="online"
+              href="https://github.com/cp0x-org/pi-mew-interface"
               target="_blank"
+              rel="noopener noreferrer"
               class="label-text"
-              >v{{ version }}</a
+              >Open source</a
             >
+            <span v-else class="label-text">Open source (Disconnected)</span>
           </div>
         </div>
       </v-list>
     </v-navigation-drawer>
+
     <app-modal
       :show="openQR"
       :close="closeQR"
@@ -236,6 +217,7 @@
         <app-addr-qr />
       </template>
     </app-modal>
+
     <mew-popup
       max-width="400px"
       hide-close-btn
@@ -249,16 +231,12 @@
         enabled: true
       }"
     ></mew-popup>
+
     <module-settings :on-settings="onSettings" @closeSettings="closeSettings" />
-    <!--
-    =====================================================================================
-      Navigation Bar on top of the screen for xs-md screens
-      <app-btn-menu /> opens navigation drawer
-    =====================================================================================
-    -->
+
     <v-system-bar
       v-if="!$vuetify.breakpoint.lgAndUp"
-      color="#0b1a40"
+      color="#16161f"
       app
       :height="60"
       class="d-flex d-lg-none"
@@ -266,8 +244,11 @@
       <v-row class="pa-3 align-center justify-space-between">
         <app-btn-menu class="mr-3" @click.native="openNavigation" />
 
-        <router-link :to="offlineModeRoute" style="line-height: 0">
-          <img height="26" src="@/assets/images/icons/logo-mew.svg" />
+        <router-link
+          :to="offlineModeRoute"
+          class="text-decoration-none d-inline-flex align-center"
+        >
+          <cp0x-brand-logo :height="20" product="MEW" />
         </router-link>
         <v-spacer />
         <module-notifications v-if="!isOfflineApp" invert-icon />
@@ -280,49 +261,19 @@
 import { mapActions, mapGetters, mapState } from 'vuex';
 import send from '@/assets/images/icons/icon-send.svg';
 import portfolio from '@/assets/images/icons/icon-dashboard-enable.svg';
-import stake from '@/assets/images/icons/icon-stake.svg';
-import nft from '@/assets/images/icons/icon-nft.svg';
-import swap from '@/assets/images/icons/icon-swap-enable.svg';
 import receive from '@/assets/images/icons/icon-arrow-down-right.svg';
-import buy from '@/assets/images/icons/icon-credit-card.svg';
-import dapp from '@/assets/images/icons/icon-apps-enable.svg';
 import contract from '@/assets/images/icons/icon-contract-enable.svg';
 import message from '@/assets/images/icons/icon-message-enable.svg';
 import settings from '@/assets/images/icons/icon-setting-enable.svg';
 import logout from '@/assets/images/icons/icon-logout-enable.svg';
+import Cp0xBrandLogo from '@/core/components/Cp0xBrandLogo.vue';
 import { EventBus } from '@/core/plugins/eventBus';
-import {
-  ETH,
-  HOLESKY,
-  BSC,
-  ROOTSTOCK,
-  ETC,
-  XDC,
-  MOONBEAM,
-  MOONRIVER,
-  POL,
-  AURORA,
-  ARB,
-  FTM,
-  OP,
-  COTI,
-  GNO,
-  XLAYER
-} from '@/utils/networks/types';
 import { ROUTES_WALLET } from '@/core/configs/configRoutes';
-import handlerAnalytics from '@/modules/analytics-opt-in/handlers/handlerAnalytics.mixin';
-import {
-  CONTRACT,
-  DASHBOARD,
-  STAKING
-} from '@/modules/analytics-opt-in/handlers/configs/events';
-import dappsMeta from '@/dapps/metainfo-dapps';
-import stakingMeta from '@/dapps/metainfo-staking';
-import buyMore from '@/core/mixins/buyMore.mixin';
-import isNew from '@/core/helpers/isNew.js';
+import { supportsOfflineTxSigning } from '@/core/helpers/walletCapabilities';
 
 export default {
   components: {
+    Cp0xBrandLogo,
     BalanceCard: () => import('@/modules/balance/ModuleBalanceCard'),
     ModuleSettings: () => import('@/modules/settings/ModuleSettings'),
     ModuleNotifications: () =>
@@ -330,60 +281,24 @@ export default {
     NetworkSwitch: () =>
       import('@/modules/network/components/NetworkSwitch.vue')
   },
-  mixins: [handlerAnalytics, buyMore],
   data() {
     const locDarkMode = this.$vuetify.theme.dark;
     return {
       isOpenNetworkOverlay: false,
       navOpen: null,
-      version: VERSION,
       openQR: false,
       onSettings: false,
       showLogoutPopup: false,
-      routeNetworks: {
-        [ROUTES_WALLET.SWAP.NAME]: [
-          ETH,
-          BSC,
-          ROOTSTOCK,
-          ETC,
-          XDC,
-          MOONBEAM,
-          MOONRIVER,
-          POL,
-          AURORA,
-          ARB,
-          FTM,
-          OP,
-          COTI
-        ],
-        [ROUTES_WALLET.STAKE.NAME]: [ETH, HOLESKY],
-        [ROUTES_WALLET.NFT_MANAGER.NAME]: [
-          ETH,
-          BSC,
-          POL,
-          ARB,
-          AURORA,
-          FTM,
-          GNO,
-          MOONRIVER,
-          MOONBEAM,
-          OP,
-          XLAYER
-        ]
-      },
-      footer: {
-        text: 'Need help?',
-        linkTitle: 'Contact support',
-        link: 'mailto:support@myetherwallet.com'
-      },
       locDarkMode: locDarkMode
     };
   },
   computed: {
-    ...mapGetters('global', ['network', 'isEthNetwork', 'hasSwap', 'darkMode']),
-    ...mapState('wallet', ['instance', 'isOfflineApp']),
+    ...mapGetters('global', ['network', 'darkMode']),
+    ...mapState('wallet', ['isOfflineApp', 'identifier']),
     ...mapState('global', ['online', 'validNetwork']),
-    ...mapState('popups', ['consentToTrack']),
+    canSignOffline() {
+      return this.isOfflineApp || supportsOfflineTxSigning(this.identifier);
+    },
     leftBtn() {
       return {
         title: '',
@@ -391,44 +306,16 @@ export default {
         method: this.validNetwork ? this.closeNetworkOverlay : null
       };
     },
-    /**
-     * IMPORTANT TO DO:
-     * @returns {boolean}
-     */
     filterNetworks() {
-      if (this.isHardware) {
-        return [];
-      }
       return [];
     },
     sectionOne() {
-      if (this.online) {
-        const hasNew = Object.values(dappsMeta).filter(item => {
-          const dappSupport = item.networks.findIndex(nType => {
-            if (nType.chainID === this.network.type.chainID) {
-              return nType;
-            }
-          });
-          if (isNew(item.release) && dappSupport > -1 && !item.staking) {
-            return item;
-          }
-        });
+      if (this.online && !this.isOfflineApp) {
         return [
           {
             title: this.$t('interface.menu.portfolio'),
             route: this.offlineModeRoute,
             icon: portfolio
-          },
-          {
-            title: this.$t('interface.menu.apps'),
-            route: { name: ROUTES_WALLET.DAPPS.NAME },
-            icon: dapp,
-            hasNew: hasNew.length > 0
-          },
-          {
-            title: this.$t('interface.menu.nft'),
-            route: { name: ROUTES_WALLET.NFT_MANAGER.NAME },
-            icon: nft
           }
         ];
       }
@@ -442,71 +329,44 @@ export default {
           title: this.$t('interface.menu.sign-message'),
           route: { name: ROUTES_WALLET.SIGN_MESSAGE.NAME },
           icon: message
+        },
+        {
+          title: this.$t('interface.menu.verify-message'),
+          route: { name: ROUTES_WALLET.VERIFY_MESSAGE.NAME },
+          icon: message
         }
       ];
     },
     sectionTwo() {
-      const hasNew = Object.values(stakingMeta).filter(item => {
-        const stakingSupport = item.networks.findIndex(nType => {
-          if (nType.chainID === this.network.type.chainID) {
-            return nType;
-          }
-        });
-        if (isNew(item.release) && stakingSupport > -1) {
-          return item;
-        }
-      });
-      if (this.online) {
-        const sectionTwo = [
-          {
-            title: this.$t('interface.menu.swap'),
-            icon: swap,
-            route: { name: ROUTES_WALLET.SWAP.NAME },
-            fn: this.trackToSwap
-          },
-          // {
-          //   title: this.$t('interface.menu.bridge'),
-          //   icon: bridge,
-          //   route: { name: ROUTES_WALLET.BRIDGE.NAME }
-          // },
+      if (this.online && !this.isOfflineApp) {
+        const items = [
           {
             title: this.$t('interface.menu.send'),
             icon: send,
             route: { name: ROUTES_WALLET.SEND_TX.NAME }
-          },
-          {
-            title: 'Stake',
-            icon: stake,
-            route: { name: ROUTES_WALLET.STAKE.NAME },
-            hasNew: hasNew.length > 0,
-            fn: this.trackToStaking
-          },
-          {
-            title: this.$t('interface.menu.receive'),
-            icon: receive,
-            fn: () => {
-              this.trackDashboardAmplitude(DASHBOARD.SHOW_RECEIVE_ADDRESS);
-              this.openQR = true;
-            },
-            route: undefined
           }
         ];
-        if (this.network.type.canBuy) {
-          sectionTwo.push({
-            title: this.$t('interface.menu.buy-sell'),
-            icon: buy,
-            fn: () => {
-              this.openBuySell('WalletSideMenu');
-            },
-            route: undefined
+        if (this.canSignOffline) {
+          items.push({
+            title: this.$t('sendTx.send-offline'),
+            icon: send,
+            route: { name: ROUTES_WALLET.SEND_TX_OFFLINE.NAME }
           });
         }
-        return sectionTwo;
+        items.push({
+          title: this.$t('interface.menu.receive'),
+          icon: receive,
+          fn: () => {
+            this.openQR = true;
+          },
+          route: undefined
+        });
+        return items;
       }
       return [];
     },
     sectionThree() {
-      if (this.online) {
+      if (this.online && !this.isOfflineApp) {
         return [
           {
             title: this.$t('interface.menu.contract'),
@@ -514,13 +374,11 @@ export default {
             children: [
               {
                 title: this.$t('interface.menu.deploy'),
-                route: { name: ROUTES_WALLET.DEPLOY_CONTRACT.NAME },
-                fn: this.trackDeploy
+                route: { name: ROUTES_WALLET.DEPLOY_CONTRACT.NAME }
               },
               {
                 title: this.$t('interface.menu.interact-contract'),
-                route: { name: ROUTES_WALLET.INTERACT_WITH_CONTRACT.NAME },
-                fn: this.trackInteract
+                route: { name: ROUTES_WALLET.INTERACT_WITH_CONTRACT.NAME }
               }
             ]
           },
@@ -543,7 +401,7 @@ export default {
       return [];
     },
     sectionFour() {
-      if (this.online) {
+      if (this.online && !this.isOfflineApp) {
         return [
           {
             title: this.$t('common.settings'),
@@ -586,15 +444,8 @@ export default {
     }
   },
   mounted() {
-    // If no menu item is selected on load, redirect user to Dashboard
     if (!this.isOfflineApp) {
       this.redirectToDashboard();
-    } else {
-      this.footer = {
-        text: 'Need help? Email us at support@myetherwallet.com',
-        linkTitle: '',
-        link: ''
-      };
     }
 
     if (this.$route.name == ROUTES_WALLET.SETTINGS.NAME) {
@@ -614,31 +465,10 @@ export default {
   methods: {
     ...mapActions('wallet', ['removeWallet']),
     ...mapActions('global', ['setDarkMode']),
-    trackToSwap() {
-      this.trackDashboardAmplitude(DASHBOARD.SWAP_LEFT_NAVIGATION);
-    },
-    trackInteract() {
-      this.trackContract(CONTRACT.NAVIGATE_TO_INTERACT);
-    },
-    trackDeploy() {
-      this.trackContract(CONTRACT.NAVIGATE_TO_DEPLOY);
-    },
-    trackToStaking() {
-      this.trackStaking(STAKING.SIDE_MENU);
-    },
     closeNetworkOverlay() {
       if (this.validNetwork) {
         this.isOpenNetworkOverlay = false;
       }
-    },
-    shouldShow(route) {
-      if (this.routeNetworks[route?.name]) {
-        for (const net of this.routeNetworks[route.name]) {
-          if (net.name === this.network.type.name) return true;
-        }
-        return false;
-      }
-      return true;
     },
     openNetwork() {
       this.isOpenNetworkOverlay = true;
@@ -657,32 +487,22 @@ export default {
     onLogout() {
       this.showLogoutPopup = false;
       this.$vuetify.theme.dark = false;
-      this.trackLogout();
       this.removeWallet();
     },
     toggleLogout() {
       this.showLogoutPopup = !this.showLogoutPopup;
     },
-    /* =================================================================== */
-    /* If no menu item is selected on load, redirect user to Dashboard     */
-    /* =================================================================== */
     redirectToDashboard() {
       if (this.$route.name === ROUTES_WALLET.WALLETS.NAME) {
         this.$router.push(this.offlineModeRoute);
       }
     },
-    /* =================================================================== */
-    /* If sub-menu item is selected on load, expend the sub-menu slot      */
-    /* =================================================================== */
     expendSubMenu(children) {
       for (const c of children) {
         if (this.$route.name == c.route.name) return true;
       }
+      return false;
     },
-    /**
-     * set openQR to false
-     * to close the modal
-     */
     closeQR() {
       this.openQR = false;
     }
@@ -691,50 +511,22 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-// Make selected top three button bold
 .v-list-item--active .btn-title {
   font-weight: 500;
 }
 
-.new-dapp-label {
-  border-radius: 2px;
-  background: #ff445b;
-  animation: pulse 3s infinite;
-}
-@-webkit-keyframes pulse {
-  0% {
-    -webkit-box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.4);
-  }
-  70% {
-    -webkit-box-shadow: 0 0 0 5px rgba(255, 255, 255, 0);
-  }
-  100% {
-    -webkit-box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
-  }
-}
-@keyframes pulse {
-  0% {
-    -moz-box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.4);
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.4);
-  }
-  70% {
-    -moz-box-shadow: 0 0 0 5px rgba(255, 255, 255, 0);
-    box-shadow: 0 0 0 5px rgba(255, 255, 255, 0);
-  }
-  100% {
-    -moz-box-shadow: 0 0 0 0 rgba(204, 169, 44, 0);
-    box-shadow: 0 0 0 0 rgba(204, 169, 44, 0);
-  }
-}
 .label-text {
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.55) !important;
+  font-size: 12px;
+  text-decoration: none;
+
+  &:hover {
+    color: #2cfffe !important;
+  }
 }
 </style>
 
 <style lang="scss">
-// =======================================================
-// Scoped styles for .wallet-sidemenu
-// =======================================================
 .wallet-sidemenu {
   .v-system-bar .v-icon {
     font-size: 36px !important;
@@ -746,7 +538,7 @@ export default {
   }
   .v-list-item,
   .v-input--switch {
-    opacity: 0.7 !important;
+    opacity: 0.78 !important;
 
     &:hover {
       opacity: 1 !important;
@@ -765,7 +557,7 @@ export default {
     background-color: transparent !important;
 
     &:hover {
-      background-color: rgba(255, 255, 255, 0.2) !important;
+      background-color: rgba(255, 255, 255, 0.14) !important;
     }
   }
 
@@ -785,10 +577,10 @@ export default {
     }
   }
   .v-divider {
-    border-color: rgba(255, 255, 255, 0.22) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
   }
   .v-list-item--link:hover {
-    background-color: rgba(255, 255, 255, 0.2) !important;
+    background-color: rgba(255, 255, 255, 0.1) !important;
   }
   .v-list-item:after {
     min-height: 40px !important;
@@ -797,60 +589,11 @@ export default {
     font-weight: 400 !important;
   }
   .v-list-item--active.v-list-item:not(.v-list-group__header) {
-    background-color: rgba(255, 255, 255, 0.1) !important;
+    background-color: rgba(45, 255, 254, 0.12) !important;
   }
-  .v-list-item--active.v-list-item:not(
-      .v-list-group__header
-    ).remove-active-class {
-    background-color: transparent !important;
-  }
-  .v-list-item--active::before {
-    opacity: 0 !important;
-  }
-  .v-navigation-drawer__content {
-    scrollbar-width: thin !important;
-    margin-right: 2px;
-    &::-webkit-scrollbar {
-      width: 4px !important;
-      height: 4px !important;
-    }
-    &::-webkit-scrollbar-button {
-      width: 0 !important;
-      height: 0 !important;
-    }
-    &::-webkit-scrollbar-thumb {
-      background: #7b91ac !important;
-      border: 0 none #fff !important;
-      border-radius: 50px !important;
-    }
-    &::-webkit-scrollbar-thumb:hover {
-      background: #7b91ac !important;
-    }
-    &::-webkit-scrollbar-thumb:active {
-      background: #4b4949 !important;
-    }
-    &::-webkit-scrollbar-track {
-      background: #e1dfdf !important;
-      border: 0 none #fff !important;
-      border-radius: 39px !important;
-    }
-    &::-webkit-scrollbar-track:hover {
-      background: #ddd5d5 !important;
-    }
-    &::-webkit-scrollbar-track:active {
-      background: #dedede !important;
-    }
-    &::-webkit-scrollbar-corner {
-      background: transparent !important;
-    }
-  }
-  .tracking-switch {
-    .v-label {
-      color: var(--v-white-base);
-    }
-  }
-  .opacity--30 {
-    opacity: 30% !important;
+
+  .tracking-switch .v-label {
+    color: rgba(255, 255, 255, 0.85) !important;
   }
 }
 </style>

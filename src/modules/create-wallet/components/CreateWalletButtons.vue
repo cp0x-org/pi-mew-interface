@@ -2,34 +2,18 @@
   <div style="max-width: 650px" class="mx-auto">
     <div v-for="(btn, key) in buttons" :key="key" class="position--relative">
       <div
-        v-if="btn.official"
-        class="chip-official d-flex align-center"
+        v-if="btn.badge"
+        class="cp0x-create-badge d-flex align-center"
         :class="isMobile ? 'note-position-mobile' : 'note-position'"
       >
-        <v-icon color="whiteAlways" size="15px" class="mr-1">
-          mdi-shield-check
-        </v-icon>
-        <div
-          class="font-weight-medium letter-spacing--initial line-height--initial"
-        >
-          Official
-        </div>
-      </div>
-      <div
-        v-if="!btn.recommended"
-        class="orangePrimary--text mew-label note-position d-flex align-center"
-      >
-        <v-icon color="orangePrimary" size="18px" class="mr-1">
-          mdi-shield-alert
-        </v-icon>
-        NOT RECOMMENDED
+        {{ btn.badge }}
       </div>
       <mew-button
         has-full-width
-        class="mb-5 py-6"
-        style="height: initial; min-height: 157px"
+        btn-style=""
+        :class="['mb-5 py-6', btn.cssClass]"
+        style="height: initial; min-height: 148px"
         :color-theme="btn.color"
-        :btn-style="btn.style === 'outline' ? 'outline' : ''"
         @click.native="btn.fn"
       >
         <div class="width--full d-flex align-center text-left">
@@ -38,7 +22,7 @@
             class="ml-5 mr-6"
             :src="btn.icon"
             :alt="btn.alt"
-            style="height: 70px"
+            style="height: 64px"
           />
           <div class="px-3">
             <div class="d-flex align-center">
@@ -50,12 +34,14 @@
                 style="height: 40px"
               />
 
-              <div class="mew-heading-2 break-word letter-spacing--initial">
+              <div
+                class="mew-heading-2 break-word letter-spacing--initial textAlwaysDark--text"
+              >
                 {{ btn.title }}
               </div>
             </div>
             <div
-              class="mew-heading-4 reset-subtitle break-word letter-spacing--initial text-transform--none mt-4"
+              class="mew-heading-4 reset-subtitle break-word letter-spacing--initial text-transform--none textMedium--text mt-3"
             >
               {{ btn.subtitle }}
             </div>
@@ -67,111 +53,50 @@
 </template>
 
 <script>
-import { mapState } from 'vuex';
-
 import { Toast, ERROR } from '@/modules/toast/handler/handlerToast';
-import enkryptMarketing from '@/core/mixins/enkryptMarketing.mixin';
-import handlerAnalytics from '@/modules/analytics-opt-in/handlers/handlerAnalytics.mixin';
-import {
-  COMMON,
-  CREATE_WALLET
-} from '@/modules/analytics-opt-in/handlers/configs/events.js';
 import { ROUTES_HOME } from '@/core/configs/configRoutes';
 
 export default {
   name: 'CreateWalletButtons',
-  mixins: [enkryptMarketing, handlerAnalytics],
   computed: {
-    ...mapState('wallet', ['isOfflineApp']),
+    isMobile() {
+      return this.$vuetify.breakpoint.smAndDown;
+    },
     buttons() {
-      return !this.isOfflineApp
-        ? [
-            /* Enkrypt */
-            {
-              color: 'white',
-              title: 'Install Enkrypt browser extension',
-              subtitle:
-                'MEW’s official browser extension. Connect to web3 on Ethereum and Polkadot, manage your NFTs, buy, send and swap',
-              official: true,
-              recommended: true,
-              icon: require('@/assets/images/icons/icon-enkrypt-block.svg'),
-              alt: 'Enkrypt',
-              fn: () => {
-                this.trackCreateWalletAmplitude(COMMON.GOOGLE_STORE);
-                this.openEnkrypt();
-              }
-            },
-            /* MEW wallet Button */
-            {
-              color: 'white',
-              title: 'Download MEW wallet app',
-              subtitle:
-                'Our official mobile app to create your wallet, and connect to MEW Web using your mobile phone',
-              official: true,
-              recommended: true,
-              icon: require('@/assets/images/icons/icon-mew-wallet.png'),
-              alt: 'MEW wallet',
-              fn: () => {
-                this.trackCreateWalletAmplitude(COMMON.MEW_WALLET);
-                this.openMewWallet();
-              }
-            },
-            /* Hardware wallets */
-            {
-              color: 'white',
-              title: 'Buy a hardware wallet',
-              subtitle:
-                'For the highest standard of security, buy a hardware wallet and use it with MEW',
-              official: false,
-              recommended: true,
-              icon: require('@/assets/images/icons/icon-hardware-wallet.png'),
-              alt: 'Hardware Wallets',
-              fn: () => {
-                this.trackCreateWalletAmplitude(CREATE_WALLET.BUY_HARDWARE);
-                this.$router.push({
-                  name: ROUTES_HOME.BUY_HARDWARE_WALLET.NAME
-                });
-              }
-            },
-            /* Software */
-            {
-              color: 'white',
-              style: 'outline',
-              title: 'Software',
-              subtitle:
-                'Software methods like Keystore File and Mnemonic Phrase should only be used in offline settings by experienced users',
-              official: false,
-              recommended: false,
-              fn: () => {
-                this.trackCreateWalletAmplitude(CREATE_WALLET.SOFTWARE_METHOD);
-                this.openSoftwareModule();
-              }
-            }
-          ]
-        : [
-            /* Software */
-            {
-              color: 'white',
-              style: 'outline',
-              title: 'Software',
-              subtitle:
-                'Software methods like Keystore File and Mnemonic Phrase should only be used in offline settings by experienced users',
-              official: false,
-              recommended: false,
-              fn: () => {
-                this.trackCreateWalletAmplitude(CREATE_WALLET.SOFTWARE_METHOD);
-                this.openSoftwareModule();
-              }
-            }
-          ];
+      return [
+        {
+          color: 'white',
+          title: 'Keystore File',
+          cssClass: 'CreateWalletKeystoreCard',
+          subtitle:
+            'Generate a password-encrypted JSON keystore file locally in your browser',
+          badge: 'Local generation',
+          icon: require('@/assets/images/icons/icon-keystore-file.svg'),
+          alt: 'Keystore File',
+          fn: () => {
+            this.navigateTo(ROUTES_HOME.CREATE_WALLET_SOFTWARE_KEYSTORE.NAME);
+          }
+        },
+        {
+          color: 'white',
+          title: 'Mnemonic Phrase',
+          cssClass: 'CreateWalletMnemonicCard',
+          subtitle:
+            'Generate a 12-word or 24-word BIP-39 recovery phrase locally in your browser',
+          badge: 'Best used offline',
+          icon: require('@/assets/images/icons/icon-mnemonic.svg'),
+          alt: 'Mnemonic Phrase',
+          fn: () => {
+            this.navigateTo(ROUTES_HOME.CREATE_WALLET_SOFTWARE_MNEMONIC.NAME);
+          }
+        }
+      ];
     }
   },
   methods: {
-    openSoftwareModule() {
+    navigateTo(routeName) {
       try {
-        this.$router.push({
-          name: ROUTES_HOME.CREATE_WALLET_SOFTWARE_OVERVIEW.NAME
-        });
+        this.$router.push({ name: routeName });
       } catch (e) {
         Toast(e, {}, ERROR);
       }
@@ -185,11 +110,13 @@ export default {
   line-height: 24px;
 }
 
-.chip-official {
-  background-color: var(--v-greenPrimary-base);
-  color: white;
-  padding: 6px 10px;
-  border-radius: 30px;
+.cp0x-create-badge {
+  background: #0d2a34;
+  color: #2cfffe;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
   z-index: 1;
 }
 
@@ -201,9 +128,7 @@ export default {
 
 .note-position-mobile {
   position: absolute;
-  top: 0px;
-  right: 0px;
-  padding: 4px 8px;
-  border-radius: 0px 10px 0 7px;
+  top: 8px;
+  right: 8px;
 }
 </style>

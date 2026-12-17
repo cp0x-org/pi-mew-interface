@@ -16,8 +16,11 @@ import HybridWalletInterface from '../walletInterface';
 import walletlink from '@/assets/images/icons/wallets/walletlink.png';
 
 const IS_HARDWARE = false;
-const APP_NAME = 'MEW';
-const APP_LOGO = 'https://www.myetherwallet.com/img/icons/icon192.png';
+const APP_NAME = 'mew cp0x';
+const APP_LOGO =
+  typeof window !== 'undefined' && window.location && window.location.origin
+    ? `${window.location.origin}/favicon.png`
+    : 'https://mew.cp0x.com/favicon.png';
 class WalletLinkWallet {
   constructor() {
     this.identifier = WALLET_TYPES.WALLET_LINK;

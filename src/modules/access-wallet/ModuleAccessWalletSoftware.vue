@@ -5,7 +5,6 @@
   =====================================================================================
   -->
   <mew-overlay
-    :footer="footer"
     content-size="large"
     :show-overlay="open"
     :title="title"
@@ -83,16 +82,15 @@
     =====================================================================================
     -->
     <mew-warning-sheet
-      title="Not Recommended"
-      description="This information is sensitive, and these options should only be used in offline settings by experienced crypto users."
-      :link-obj="warningSheetObj"
+      title="Local Key Warning"
+      description="Keystore files, mnemonic phrases, and private keys stay in your browser memory and are never sent to cp0x. For large balances, use a hardware wallet or the Offline build."
       class="mt-0 mb-0"
     />
   </mew-overlay>
 </template>
 
 <script>
-import { mapActions, mapGetters, mapState } from 'vuex';
+import { mapActions, mapState } from 'vuex';
 
 import { Toast, ERROR } from '@/modules/toast/handler/handlerToast';
 import { SOFTWARE_WALLET_TYPES } from './software/handlers/helpers';
@@ -135,10 +133,6 @@ export default {
     return {
       type: '',
       types: SOFTWARE_WALLET_TYPES,
-      warningSheetObj: {
-        title: 'Learn More',
-        url: ''
-      },
       buttons: [
         /* Keystore Button */
         {
@@ -173,12 +167,7 @@ export default {
           }
         }
       ],
-      accessHandler: {},
-      footer: {
-        text: 'Need help?',
-        linkTitle: 'Contact support',
-        link: 'mailto:support@myetherwallet.com'
-      }
+      accessHandler: {}
     };
   },
 
@@ -206,8 +195,7 @@ export default {
       }
     },
     ...mapState('external', ['path']),
-    ...mapState('wallet', ['identifier', 'isOfflineApp']),
-    ...mapGetters('article', ['getArticle'])
+    ...mapState('wallet', ['identifier', 'isOfflineApp'])
   },
   watch: {
     open(newVal) {
@@ -221,15 +209,6 @@ export default {
    */
   mounted() {
     this.accessHandler = new handlerAccessWalletSoftware();
-    if (this.isOfflineApp) {
-      this.footer = {
-        text: 'Need help? Email us at support@myetherwallet.com',
-        linkTitle: '',
-        link: ''
-      };
-      this.warningSheetObj = {};
-    } else
-      this.warningSheetObj.url = this.getArticle('not-rec-when-access-wallet');
   },
   destroyed() {
     this.accessHandler = {};

@@ -39,10 +39,7 @@
               </div>
             </v-col>
             <v-col v-if="tokenCount > 0" align="right" cols="5">
-              <div class="tokens-link" @click="checkLink">See All</div>
-            </v-col>
-            <v-col v-if="tokenCount === 0 && canBuy" align="right" cols="5">
-              <div class="tokens-link" @click="checkLink">Buy Crypto</div>
+              <div class="tokens-link" @click="handleTokensPopup">See All</div>
             </v-col>
           </v-row>
         </v-col>
@@ -71,8 +68,6 @@
 import { mapGetters, mapState } from 'vuex';
 import { toBN } from 'web3-utils';
 
-import buyMore from '@/core/mixins/buyMore.mixin';
-
 export default {
   name: 'ModuleTokensValue',
   filters: {
@@ -83,7 +78,6 @@ export default {
   components: {
     ModuleTokens: () => import('@/modules/balance/ModuleTokens')
   },
-  mixins: [buyMore],
   props: {
     draggable: {
       type: Boolean,
@@ -96,9 +90,6 @@ export default {
     ...mapState('wallet', ['initialLoad']),
     ...mapGetters('external', ['totalTokenFiatValue']),
     ...mapGetters('global', ['getFiatValue', 'network']),
-    canBuy() {
-      return this.network.type.canBuy;
-    },
     tokenTitle() {
       return `My Token${this.tokenCount !== 1 ? 's' : ''}`;
     },
@@ -150,10 +141,6 @@ export default {
     },
     handleTokensPopup() {
       this.showPopup = !this.showPopup;
-    },
-    checkLink() {
-      if (this.tokenCount > 0) this.handleTokensPopup();
-      else this.openBuySell('ModuleTokensValue');
     }
   }
 };

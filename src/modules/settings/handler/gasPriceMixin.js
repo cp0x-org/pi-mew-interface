@@ -13,7 +13,12 @@ const gasPriceMixin = {
   },
   computed: {
     ...mapState('wallet', ['web3', 'isOfflineApp']),
-    ...mapGetters('global', ['gasPrice', 'network', 'gasPriceByType']),
+    ...mapGetters('global', [
+      'gasPrice',
+      'network',
+      'gasPriceByType',
+      'hasValidGasQuote'
+    ]),
     ...mapGetters('external', ['fiatValue']),
     ...mapState('global', ['gasPriceType', 'baseGasPrice', 'online']),
     gasButtons() {
@@ -72,7 +77,10 @@ const gasPriceMixin = {
       this.setGasPriceType(selected);
     },
     fetchGasPrice() {
-      if (this.online && !this.isOfflineApp) this.updateGasPrice();
+      const prov = this.web3 && this.web3.currentProvider;
+      if (this.online && !this.isOfflineApp && prov && !prov.isBlocked) {
+        this.updateGasPrice().catch(() => {});
+      }
     }
   }
 };

@@ -19,8 +19,13 @@
             style="width: 100%"
           >
             <div class="text-left">
-              <div class="mew-heading-3 mb-2">{{ fullName }}</div>
-              <div class="textMedium--text">Last Block: {{ lastBlock }}</div>
+              <div class="mew-heading-3 mb-1">{{ fullName }}</div>
+              <div class="textMedium--text" style="font-size: 12px">
+                Last Block: {{ lastBlock }}
+              </div>
+              <div class="greenPrimary--text" style="font-size: 11px">
+                {{ rpcSourceLabel }}
+              </div>
             </div>
             <div
               class="custom-token-container d-flex align-center justify-center"
@@ -41,6 +46,7 @@ import { formatIntegerToString } from '@/core/helpers/numberFormatHelper';
 import WALLET_TYPES from '../access-wallet/common/walletTypes';
 import { ROUTES_HOME, ROUTES_WALLET } from '@/core/configs/configRoutes';
 import { EventBus } from '@/core/plugins/eventBus';
+import { resolveEffectiveRpc } from '@/core/helpers/runtimeConfig';
 
 export default {
   name: 'ModuleNetwork',
@@ -57,11 +63,32 @@ export default {
       default: false
     }
   },
+  data() {
+    return {
+      rpcTick: 0
+    };
+  },
   computed: {
-    ...mapState('wallet', ['blockNumber', 'identifier', 'isHardware']),
+    ...mapState('wallet', [
+      'blockNumber',
+      'identifier',
+      'isHardware',
+      'isOfflineApp'
+    ]),
     ...mapState('global', ['validNetwork']),
-    ...mapState('external', ['selectedEIP6963Provider']),
+    ...mapState('external', ['selectedEIP6963Provider', 'selectedEIP6963Info']),
     ...mapGetters('global', ['network']),
+    rpcSourceLabel() {
+      void this.rpcTick;
+      if (this.isOfflineApp) return 'Offline mode';
+      if (this.identifier === WALLET_TYPES.WEB3_WALLET) {
+        return (
+          (this.selectedEIP6963Info && this.selectedEIP6963Info.name) ||
+          'Browser Extension'
+        );
+      }
+      return resolveEffectiveRpc(this.network).source;
+    },
     fullName() {
       return this.network.type.name_long;
     },
@@ -91,7 +118,16 @@ export default {
       );
     }
   },
+  mounted() {
+    EventBus.$on('rpcConfigChanged', this.bumpRpcTick);
+  },
+  beforeDestroy() {
+    EventBus.$off('rpcConfigChanged', this.bumpRpcTick);
+  },
   methods: {
+    bumpRpcTick() {
+      this.rpcTick += 1;
+    },
     openNetworkOverlay() {
       EventBus.$emit('openNetwork');
     }

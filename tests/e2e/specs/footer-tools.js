@@ -16,75 +16,21 @@ module.exports = {
   before: function (browser) {
     browser.globals.waitForConditionTimeout = 15000;
   },
-  'MEW Wallet Link test': async browser => {
-    // open browser
-    startBrowser(browser);
-
-    // remove footer
-    browser.click(css, '.HideWalletBanner');
-
-    // click on link
-    browser
-      .moveToElement('.FooterMEWTool', 10, 10)
-      .click(css, '.FooterMEWTool');
-
-    // switch to new tab
-    const window = await browser.windowHandles();
-    browser.closeWindow();
-    browser.switchWindow(window.value[1]);
-
-    // check url
-    browser.assert.urlContains('mewwallet');
-  },
-  'MEW CX Link test': async browser => {
-    // open browser
-    startBrowser(browser);
-
-    // click on link
-    browser.moveToElement('.FooterCXTool', 10, 10).click(css, '.FooterCXTool');
-
-    // switch to new tab
-    const window = await browser.windowHandles();
-    browser.closeWindow();
-    browser.switchWindow(window.value[1]);
-
-    // check url
-    browser.assert.urlContains('mew-cx');
-  },
   'Verify Message test': async browser => {
-    // open browser
     startBrowser(browser);
-
-    // click on link
-    browser
-      .moveToElement('.FooterVerifyTool', 10, 10)
-      .click(css, '.FooterVerifyTool');
-
-    // check if url is correct
+    browser.url('https://localhost:8080/#/tools?tool=verify');
     browser.assert.urlContains('verify');
-
-    // input message
+    browser.waitForElementVisible(css, '.VerifyInput');
     browser.click(css, '.VerifyInput').keys(verifySignature);
-
-    // click button
     browser.click(css, '.VerifyButton');
-
-    // check if message is viewable
     browser.waitForElementVisible(css, '.VerifyMessage');
   },
   'Convert Unit test': async browser => {
-    // open browser
     startBrowser(browser);
-
-    // click on link
-    browser
-      .moveToElement('.FooterConvertTool', 10, 10)
-      .click(css, '.FooterConvertTool');
-
-    // check if url is correct
+    browser.url('https://localhost:8080/#/tools?tool=convert');
     browser.assert.urlContains('convert');
+    browser.waitForElementVisible(css, '.CurrencyLeftInput input');
 
-    // check wei, gwei, ether
     browser.expect
       .element('.CurrencyLeftInput input')
       .to.have.value.that.equals('1000000000000000000');
@@ -102,39 +48,27 @@ module.exports = {
       .to.have.value.that.equals('1000000000');
   },
   'Send Offline Helper test': async browser => {
-    // open browser
     startBrowser(browser);
-
-    // click on link
-    browser
-      .moveToElement('.FooterOfflineTool', 10, 10)
-      .click(css, '.FooterOfflineTool');
-
-    // check if url is correct
+    browser.url('https://localhost:8080/#/tools?tool=offline');
     browser.assert.urlContains('offline');
-
-    // test offline tool using ETH
+    browser.waitForElementVisible(css, '.NextButton');
     browser.moveToElement('.NextButton', 10, 10).click(css, '.NextButton');
 
-    // input address
     browser
       .moveToElement('.OfflineAddressInput', 10, 10)
       .click(css, '.OfflineAddressInput')
       .keys(address);
 
-    // check download button and details
     browser
       .waitForElementVisible(css, '.DownloadButton')
       .waitForElementVisible(css, '.OfflineDetails')
       .click(css, '.NextButton2');
 
-    // input valid signature
     browser
       .moveToElement('.SignatureInput', 10, 10)
       .click(css, '.SignatureInput')
       .keys(signature);
 
-    // check if details are viewable
     browser.waitForElementVisible(css, '.SignatureRawDetails');
   }
 };

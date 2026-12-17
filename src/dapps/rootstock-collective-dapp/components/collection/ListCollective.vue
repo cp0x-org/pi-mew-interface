@@ -42,7 +42,11 @@
         />
         <!-- Not enough RBTC -->
         <mew-alert
-          v-if="Number(balanceInWei) == 0 && !loadingWalletInfo"
+          v-if="
+            balanceStatus === 'loaded' &&
+            Number(balanceInWei) == 0 &&
+            !loadingWalletInfo
+          "
           key="alert-rbtc"
           class="my-5"
           title="Not enough RBTC"
@@ -258,7 +262,8 @@ export default {
       'address',
       'web3',
       'instance',
-      'loadingWalletInfo'
+      'loadingWalletInfo',
+      'balanceStatus'
     ]),
     ...mapGetters('global', ['network']),
     ...mapGetters('external', ['contractToToken']),

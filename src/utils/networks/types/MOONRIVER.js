@@ -27,5 +27,5 @@ export default {
   gasPriceMultiplier: 1,
   canBuy: false,
   coingeckoID: 'moonriver',
-  balanceApi: 'https://partners.mewapi.io/balances/moonriver/'
+  balanceApi: ''
 };

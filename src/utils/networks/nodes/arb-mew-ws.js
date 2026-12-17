@@ -1,8 +1,8 @@
 import { ARB } from '../types';
 export default {
   type: ARB,
-  service: 'myetherwallet.com-ws',
-  url: 'wss://nodes.mewapi.io/ws/arb',
+  service: 'publicnode.com',
+  url: 'https://arbitrum-one-rpc.publicnode.com',
   port: 443,
   auth: false,
   username: '',

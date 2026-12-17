@@ -259,9 +259,11 @@ export default {
       );
     },
     setGasPrice() {
-      this.updateGasPrice().then(() => {
-        this.locGasPrice = this.gasPriceByType(this.gasPriceType);
-      });
+      this.updateGasPrice()
+        .then(() => {
+          this.locGasPrice = this.gasPriceByType(this.gasPriceType);
+        })
+        .catch(() => {});
     },
     setGasLimit() {
       this.estimateGasError = false;

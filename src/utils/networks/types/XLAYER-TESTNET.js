@@ -27,5 +27,5 @@ export default {
   coingeckoID: 'okb',
   gasPriceMultiplier: 1,
   canBuy: false,
-  balanceApi: 'https://partners.mewapi.io/balances/xlayer/'
+  balanceApi: ''
 };

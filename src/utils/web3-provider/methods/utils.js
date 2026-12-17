@@ -56,7 +56,7 @@ const setEvents = (promiObj, tx, dispatch) => {
         setTimeout(() => {
           dispatch(
             'external/setTokenAndEthBalance',
-            {},
+            { force: true },
             {
               root: true
             }
@@ -82,7 +82,7 @@ const setEvents = (promiObj, tx, dispatch) => {
         setTimeout(() => {
           dispatch(
             'external/setTokenAndEthBalance',
-            {},
+            { force: true },
             {
               root: true
             }

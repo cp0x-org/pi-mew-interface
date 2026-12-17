@@ -1,8 +1,8 @@
 import { XLAYER } from '../types';
 export default {
   type: XLAYER,
-  service: 'okx.com-ws',
-  url: 'wss://xlayerws.okx.com',
+  service: 'okx.com',
+  url: 'https://rpc.xlayer.tech',
   port: 443,
   auth: false,
   username: '',

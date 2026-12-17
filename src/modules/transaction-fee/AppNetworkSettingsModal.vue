@@ -67,7 +67,7 @@ export default {
      * opens in case of difference
      */
     gasPriceModal(newVal) {
-      if (newVal) {
+      if (newVal && this.hasValidGasQuote) {
         this.$emit('onLocalGasPrice', this.gasPriceByType(this.gasPriceType));
       }
     },
@@ -76,7 +76,7 @@ export default {
      * when modal is open
      */
     gasPrice() {
-      if (this.gasPriceModal) {
+      if (this.gasPriceModal && this.hasValidGasQuote) {
         this.$emit('onLocalGasPrice', this.gasPriceByType(this.gasPriceType));
       }
     }
@@ -86,7 +86,9 @@ export default {
      * emit selected gas
      */
     setGas(value) {
-      this.$emit('onLocalGasPrice', this.gasPriceByType(value));
+      if (this.hasValidGasQuote) {
+        this.$emit('onLocalGasPrice', this.gasPriceByType(value));
+      }
       this.setSelected(value);
       this.closeDialog();
     },

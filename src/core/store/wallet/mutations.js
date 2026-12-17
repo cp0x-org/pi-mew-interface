@@ -8,6 +8,10 @@ const REMOVE_WALLET = function (state) {
   state.address = null;
   state.isHardware = false;
   state.identifier = '';
+  state.tokens = [];
+  state.loadingWalletInfo = false;
+  state.balanceStatus = 'loading';
+  state.balanceError = '';
 };
 
 const SET_WALLET = function (state, wallet) {
@@ -17,6 +21,11 @@ const SET_WALLET = function (state, wallet) {
     ? wallet.isHardware
     : false;
   state.identifier = wallet.identifier;
+  state.balance = '0';
+  state.tokens = [];
+  state.loadingWalletInfo = true;
+  state.balanceStatus = 'loading';
+  state.balanceError = '';
   if (!wallet.hasOwnProperty('isHardware')) {
     state.nickname = wallet.getNickname();
   }
@@ -46,6 +55,13 @@ const SET_LOADING_WALLET_INFO = function (state, isLoading) {
   state.loadingWalletInfo = isLoading;
 };
 
+const SET_BALANCE_STATUS = function (state, payload) {
+  if (payload && typeof payload === 'object') {
+    state.balanceStatus = payload.status || 'loading';
+    state.balanceError = payload.error || '';
+  }
+};
+
 const SET_OFFLINE_APP = function (state, isOfflineApp) {
   state.isOfflineApp = isOfflineApp;
 };
@@ -68,6 +84,7 @@ export default {
   SET_OWNED_DOMAINS,
   SET_TOKENS,
   SET_LOADING_WALLET_INFO,
+  SET_BALANCE_STATUS,
   SET_OFFLINE_APP,
   SET_LEDGER_APP,
   SET_SWAP_RATES

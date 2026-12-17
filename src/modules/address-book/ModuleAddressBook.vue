@@ -95,11 +95,7 @@ export default {
       // A resolution may only write back if its generation is still current,
       // otherwise a slow lookup could overwrite a newer recipient.
       resolveGeneration: 0,
-      footer: {
-        text: 'Need help?',
-        linkTitle: 'Contact support',
-        link: 'mailto:support@myetherwallet.com'
-      }
+      footer: {}
     };
   },
 
@@ -124,14 +120,7 @@ export default {
     },
     addressBookWithMyAddress() {
       return this.isHomePage
-        ? [
-            {
-              address: '0xDECAF9CD2367cdbb726E904cD6397eDFcAe6068D',
-              currency: 'ETH',
-              nickname: 'MEW Donations',
-              resolverAddr: '0xDECAF9CD2367cdbb726E904cD6397eDFcAe6068D'
-            }
-          ]
+        ? [].concat(this.addressBookStore)
         : this.myAddressBook;
     },
     myAddressBook() {
@@ -147,15 +136,7 @@ export default {
               resolverAddr: ''
             }
           ].concat(this.addressBookStore)
-        : // If address is undefined set to MEW Donations
-          [
-            {
-              address: '0xDECAF9CD2367cdbb726E904cD6397eDFcAe6068D',
-              currency: 'ETH',
-              nickname: 'MEW Donations',
-              resolverAddr: '0xDECAF9CD2367cdbb726E904cD6397eDFcAe6068D'
-            }
-          ].concat(this.addressBookStore);
+        : [].concat(this.addressBookStore);
     },
     enableSave() {
       return this.isHomePage
@@ -220,18 +201,8 @@ export default {
     this.invalidateResolutions();
   },
   mounted() {
-    if (this.isOfflineApp) {
-      this.footer = {
-        text: 'Need help? Email us at support@myetherwallet.com',
-        linkTitle: '',
-        link: ''
-      };
-    }
     if (this.network.type.ensEnkryptType)
       this.nameResolver = new Resolver(this.network);
-    if (this.isHomePage) {
-      this.setDonationAddress();
-    }
     if (this.preselectCurrWalletAdr) {
       this.$refs.addressSelect.selectAddress(this.addressBookWithMyAddress[0]);
       this.setAddress(
@@ -370,16 +341,6 @@ export default {
       // Calls setups from mounted
       if (!this.isOfflineApp && this.network.type.ensEnkryptType)
         this.nameResolver = new Resolver(this.network);
-      if (this.isHomePage) {
-        this.setDonationAddress();
-      }
-    },
-    /**
-     * Sets selected address to be MEW donation address
-     * only happens on home page
-     */
-    setDonationAddress() {
-      this.$refs.addressSelect.selectAddress(this.addressBookWithMyAddress[0]);
     },
     toggleOverlay() {
       this.addMode = !this.addMode;

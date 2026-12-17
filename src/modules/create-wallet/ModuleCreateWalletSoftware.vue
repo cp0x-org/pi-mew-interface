@@ -83,11 +83,7 @@ export default {
   data: () => ({
     types: WALLET_TYPES,
     walletHandler: {},
-    footer: {
-      text: 'Need help?',
-      linkTitle: 'Contact support',
-      link: 'mailto:support@myetherwallet.com'
-    }
+    footer: {}
   }),
   computed: {
     ...mapState('wallet', ['isOfflineApp']),
@@ -115,13 +111,6 @@ export default {
     }
   },
   mounted() {
-    if (this.isOfflineApp) {
-      this.footer = {
-        text: 'Need help? Email us at support@myetherwallet.com',
-        linkTitle: '',
-        link: ''
-      };
-    }
     this.walletHandler = new handlerCreateWallet();
   },
   destroyed() {

@@ -87,37 +87,18 @@
       -->
       <mew-warning-sheet
         class="mt-3"
-        title="NOT RECOMMENDED"
-        :link-obj="linkToLearnMore"
-        description="This information is sensitive, and these options should only be used in offline settings by experienced crypto users."
+        title="Local Key Warning"
+        description="Keystore files and mnemonic phrases are generated locally in your browser and never leave your device. For large balances, use a hardware wallet or the Offline build."
       />
     </div>
   </div>
 </template>
 
 <script>
-import { mapGetters, mapState } from 'vuex';
 import { ROUTES_HOME } from '@/core/configs/configRoutes';
 
 export default {
   name: 'CreateWalletSoftwareOverview',
-  data() {
-    return {
-      linkToLearnMore: {
-        text: 'Learn more',
-        url: ''
-      }
-    };
-  },
-  computed: {
-    ...mapGetters('article', ['getArticle']),
-    ...mapState('wallet', ['isOfflineApp'])
-  },
-  mounted() {
-    if (this.isOfflineApp) this.linkToLearnMore = {};
-    else
-      this.linkToLearnMore.url = this.getArticle('not-rec-when-access-wallet');
-  },
   methods: {
     routeToMnemonic() {
       this.$router.push({

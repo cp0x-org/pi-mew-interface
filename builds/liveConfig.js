@@ -8,21 +8,7 @@ const exportObj = {
   lintOnSave: process.env.NODE_ENV === 'production' ? 'error' : true,
   integrity: process.env.WEBPACK_INTEGRITY === 'false' ? false : true,
   pwa: {
-    name: 'MyEtherWallet',
-    workboxOptions: {
-      cacheId: `myetherwallet-${JSON.parse(config.env_vars.VERSION)}`,
-      importWorkboxFrom: 'local',
-      skipWaiting: true,
-      clientsClaim: true,
-      cleanupOutdatedCaches: true,
-      exclude: [
-        /index\.html$/,
-        /\.map$/,
-        /staking/,
-        /privacy\-policy\-android\.html$/
-      ],
-      navigateFallbackBlacklist: [/staking/]
-    },
+    name: 'MEW by cp0x',
     iconPaths: {
       faviconSVG: 'icons/favicon.svg',
       favicon32: 'icons/favicon-32x32.png',

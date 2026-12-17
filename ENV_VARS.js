@@ -4,9 +4,9 @@ module.exports = {
   VERSION: JSON.stringify(version),
   ROUTER_MODE: JSON.stringify(process.env.ROUTER_MODE || 'hash'),
   NODE_ENV: JSON.stringify(process.env.NODE_ENV),
-  BTC_DONATION_ADDRESS: JSON.stringify('1DECAF2uSpFTP4L1fAHR8GCLrPqdwdLse9'),
+  BTC_DONATION_ADDRESS: JSON.stringify('3G38fhKSPVfEWQ3GdrfAYjz8VgPfd5LHBm'),
   ETH_DONATION_ADDRESS: JSON.stringify(
-    '0xDECAF9CD2367cdbb726E904cD6397eDFcAe6068D'
+    '0x4c82cfF7398f3D43b36e41B10fF6F42b14DD9385'
   ),
   FULL_SOURCEMAPS: JSON.stringify(process.env.FULL_SOURCEMAPS || 'false'),
   BUILD: JSON.stringify(process.env.BUILD || 'web'),

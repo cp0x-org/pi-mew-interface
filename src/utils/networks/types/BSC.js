@@ -24,6 +24,6 @@ export default {
   gasPriceMultiplier: 1,
   canBuy: true,
   coingeckoID: 'binancecoin',
-  balanceApi: 'https://tokenbalance.mewapi.io/bsc?address=',
+  balanceApi: '',
   ensEnkryptType: 'BNB'
 };

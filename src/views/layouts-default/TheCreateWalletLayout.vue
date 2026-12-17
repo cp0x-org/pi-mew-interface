@@ -1,5 +1,5 @@
 <template>
-  <div class="expandHeader pt-16">
+  <div class="cp0x-create-bg pt-10 pb-12">
     <v-container>
       <!--
     =====================================================================================
@@ -12,6 +12,7 @@
         :subtitle-line-two="$t('home.create-wallet.subtitle-two')"
         :route-obj="titleRoute"
         has-link
+        transparent
       />
       <!--
     =====================================================================================
@@ -27,30 +28,22 @@
 </template>
 
 <script>
-import enkryptMarketing from '@/core/mixins/enkryptMarketing.mixin';
-import handlerAnalytics from '@/modules/analytics-opt-in/handlers/handlerAnalytics.mixin';
-import {
-  COMMON,
-  CREATE_WALLET
-} from '@/modules/analytics-opt-in/handlers/configs/events.js';
-
 export default {
   name: 'TheCreateWalletLayout',
   components: {
     TheLayoutHeader: () => import('../components-default/TheLayoutHeader')
   },
-  mixins: [enkryptMarketing, handlerAnalytics],
   data: () => ({
     titleRoute: {
       text: 'Access Wallet',
-      routeName: 'AccessWallet',
-      func: () => {
-        this.trackCreateWalletAmplitude(CREATE_WALLET.NAVIGATE_TO_ACCESS);
-      }
+      routeName: 'AccessWallet'
     }
-  }),
-  mounted() {
-    this.trackCreateWalletAmplitude(COMMON.PAGE_SHOWN);
-  }
+  })
 };
 </script>
+
+<style lang="scss" scoped>
+.cp0x-create-bg {
+  background: #16161f;
+}
+</style>

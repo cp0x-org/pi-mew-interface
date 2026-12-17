@@ -16,14 +16,7 @@
       v-model.lazy="password"
       label="Password"
       placeholder="Enter your password"
-      :type="onCoolWallet ? 'text' : 'password'"
-    />
-
-    <mew-checkbox
-      v-model="acceptTerms"
-      label="To access my wallet, I accept "
-      :link="link"
-      class="justify-center"
+      type="password"
     />
   </v-sheet>
 </template>
@@ -38,20 +31,12 @@ export default {
   },
   data() {
     return {
-      acceptTerms: false,
-      password: '',
-      link: {
-        title: 'Terms',
-        url: 'https://www.myetherwallet.com/terms-of-service'
-      }
+      password: ''
     };
   },
   watch: {
     password(newVal) {
       this.$emit('password', newVal);
-    },
-    acceptTerms(newVal) {
-      this.$emit('setTerms', newVal);
     }
   }
 };

@@ -1,8 +1,8 @@
 import { POL } from '../types';
 export default {
   type: POL,
-  service: 'myetherwallet.com-ws',
-  url: 'wss://nodes.mewapi.io/ws/matic',
+  service: 'publicnode.com',
+  url: 'https://polygon-bor-rpc.publicnode.com',
   port: 443,
   auth: false,
   username: '',

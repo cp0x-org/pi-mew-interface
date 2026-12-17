@@ -41,7 +41,7 @@ export default {
         asphalt800: '#333945',
         asphalt900: '#1F242F',
         // Backgrounds
-        bgSideMenu: '#07385f',
+        bgSideMenu: '#16161f',
         bgWallet: '#F2F4FA',
         bgWalletBlock: '#FFFFFF',
         bgWalletBlockDark: '#F2F4FA',
@@ -188,14 +188,14 @@ export default {
         asphalt800: '#333945',
         asphalt900: '#1F242F',
         // Backgrounds
-        bgSideMenu: '#292B42',
-        bgWallet: '#1c2136',
-        bgWalletBlock: '#292B42',
-        bgWalletBlockDark: '#1c2136',
-        bgOverlay: '#292B42',
-        bgGrey: '#F8F9FB',
+        bgSideMenu: '#16161f',
+        bgWallet: '#16161f',
+        bgWalletBlock: '#1c1c27',
+        bgWalletBlockDark: '#16161f',
+        bgOverlay: '#1c1c27',
+        bgGrey: '#1c1c27',
         bgBlack: '#000000',
-        bgStorybook: '#1c2136',
+        bgStorybook: '#16161f',
         //Box shadow
         boxShadow: '#3c3c3c',
         // Text
@@ -240,7 +240,7 @@ export default {
         buttonToggleDark: '#1F242F',
         buttonBorder: '#4d4f7d',
         // Inputs
-        inputPrimary: '#292B42',
+        inputPrimary: '#1c1c27',
         // Border
         borderInput: '#667f9b',
         borderTable: baseColors.asphalt700,

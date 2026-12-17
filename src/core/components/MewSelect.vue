@@ -167,7 +167,7 @@
         <!-- Custom Dropdown Item -->
         <!-- ===================================================================================== -->
         <div
-          v-if="data.item.name"
+          v-if="data.item.name || data.item.symbol"
           class="d-flex align-center justify-space-between full-width"
         >
           <div
@@ -195,13 +195,17 @@
               class="ml-2 my-2 d-flex flex-column"
               >{{ data.item.symbol || data.item.name || data.item }}
               <span
-                v-if="data.item.tokenBalance || data.item.subtext"
+                v-if="
+                  data.item.tokenBalance ||
+                  data.item.statusText ||
+                  data.item.subtext
+                "
                 :class="noCapitalize ? '' : 'text-capitalize'"
                 class="mew-caption font-weight-regular textSecondary--text"
                 >{{
                   data.item.tokenBalance
                     ? data.item.tokenBalance + ' ' + data.item.symbol
-                    : data.item.name
+                    : data.item.statusText || data.item.name
                 }}</span
               ></span
             >

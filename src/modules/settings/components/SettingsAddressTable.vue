@@ -172,7 +172,7 @@ export default {
      * if item doesn't include it
      */
     defaultExplorerAddr() {
-      return 'https://ethvm.com/address/[[address]]';
+      return 'https://etherscan.io/address/[[address]]';
     }
   },
   methods: {

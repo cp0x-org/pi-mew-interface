@@ -7,8 +7,18 @@
     -->
     <loader v-if="loadingWalletInfo" />
 
+    <mew-alert
+      v-else-if="balanceStatus === 'error'"
+      theme="warning"
+      hide-close-icon
+      title="Balance unavailable"
+      :description="
+        balanceError || 'Unable to read balance from the active RPC endpoint.'
+      "
+    />
+
     <mew-module
-      v-if="hasBalance && !loadingWalletInfo"
+      v-if="hasBalance && !loadingWalletInfo && balanceStatus === 'loaded'"
       :subtitle="subtitle"
       :title="title"
       :has-body-padding="false"
@@ -91,7 +101,7 @@
     =====================================================================================
     -->
     <balance-empty-block
-      v-if="!hasBalance && !loadingWalletInfo"
+      v-if="!hasBalance && !loadingWalletInfo && balanceStatus === 'loaded'"
       :network-type="network.type.currencyName"
       :is-eth="isEthNetwork"
     />
@@ -127,7 +137,12 @@ export default {
     };
   },
   computed: {
-    ...mapState('wallet', ['address', 'loadingWalletInfo']),
+    ...mapState('wallet', [
+      'address',
+      'loadingWalletInfo',
+      'balanceStatus',
+      'balanceError'
+    ]),
     ...mapGetters('global', ['network', 'hasSwap', 'getFiatValue']),
     ...mapGetters('wallet', ['balanceInETH', 'balanceInWei']),
     ...mapGetters('external', [

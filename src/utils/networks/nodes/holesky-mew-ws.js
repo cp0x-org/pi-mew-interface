@@ -1,8 +1,8 @@
 import { HOLESKY } from '../types';
 export default {
   type: HOLESKY,
-  service: 'myetherwallet.com-ws',
-  url: 'wss://nodes.mewapi.io/ws/holesky',
+  service: 'publicnode.com',
+  url: 'https://ethereum-holesky-rpc.publicnode.com',
   port: 443,
   auth: false,
   username: '',

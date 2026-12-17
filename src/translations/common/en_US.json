@@ -15,7 +15,7 @@
   "currency": {
     "eth": "ETH"
   },
-  "support-email": "support@myetherwallet.com",
+  "support-email": "https://mew.cp0x.com/#/help",
   "updates": {
     "new": "New update downloaded! Please refresh your browser to receive the most updated version",
     "update-found": "New update found! Downloading...",

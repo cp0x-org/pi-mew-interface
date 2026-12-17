@@ -7,13 +7,25 @@ class Middleware {
   }
   executeMiddleware(req, res, done) {
     this.middlewares.reduceRight(
-      (done, next) => () => next(req, res, done),
-      done
+      (next, mw) => () => {
+        try {
+          const maybePromise = mw(req, res, next);
+          if (maybePromise && typeof maybePromise.catch === 'function') {
+            maybePromise.catch(err => done(err));
+          }
+        } catch (err) {
+          done(err);
+        }
+      },
+      () => done(null)
     )(req, res);
   }
   run(req, res) {
-    return new Promise(resolve => {
-      this.executeMiddleware(req, res, resolve);
+    return new Promise((resolve, reject) => {
+      this.executeMiddleware(req, res, err => {
+        if (err) reject(err);
+        else resolve();
+      });
     });
   }
 }

@@ -20,7 +20,7 @@ module.exports = {
       .init()
       .url('https://localhost:8080')
       .waitForElementVisible('#app')
-      .assert.title('MyEtherWallet | MEW');
+      .assert.title('Offline Access Wallet | MEW by cp0x');
 
     browser
       .waitForElementVisible(css, '.AccessWalletSoftwareButton')
@@ -36,7 +36,6 @@ module.exports = {
       .waitForElementVisible(css, '.PrivateKeyInput')
       .click(css, '.PrivateKeyInput')
       .setValue('.PrivateKeyInput * input', privKey)
-      .click(css, '.PrivateKeyTerms > div')
       .click(css, '.PrivateKeyAccess')
       .assert.urlContains('wallet');
 

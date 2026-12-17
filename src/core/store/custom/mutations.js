@@ -7,24 +7,51 @@ const INIT_STORE = function (state) {
     const savedStore = localStore.get(Configs.LOCAL_STORAGE_KEYS.custom);
     if (savedStore.stateVersion === Configs.VERSION.custom) {
       Object.assign(state, savedStore);
+      CLEAR_CUSTOM_TOKEN_BALANCES(state);
     }
   }
 };
 const SET_CUSTOM_TOKEN = function (state, { token, rootGetters }) {
   const network = rootGetters['global/network'];
-  let customTokensByNetwork = state.tokens[network.type.name];
-  if (!state.tokens[network.type.name]) {
-    customTokensByNetwork = [];
-  }
-  const found = customTokensByNetwork.findIndex(
+  const existing = Array.isArray(state.tokens[network.type.name])
+    ? state.tokens[network.type.name]
+    : [];
+  const updated = existing.slice();
+  const found = updated.findIndex(
     t => t.contract.toLowerCase() === token.contract.toLowerCase()
   );
   if (found !== -1) {
-    customTokensByNetwork[found] = token;
+    updated[found] = token;
   } else {
-    customTokensByNetwork.unshift(token);
+    updated.unshift(token);
   }
-  Vue.set(state.tokens, network.type.name, customTokensByNetwork);
+  Vue.set(state.tokens, network.type.name, updated);
+};
+
+const SET_CUSTOM_TOKEN_STATUS = function (
+  state,
+  { contract, status, rootGetters }
+) {
+  const network = rootGetters['global/network'];
+  const existing = state.tokens[network.type.name];
+  if (!Array.isArray(existing) || !contract) return;
+  const target = contract.toLowerCase();
+  const updated = existing.map(token => {
+    if (!token.contract || token.contract.toLowerCase() !== target) {
+      return token;
+    }
+    if (status === 'error' || status === 'loading') {
+      return Object.assign({}, token, {
+        balance: '0',
+        balancef: '0',
+        usdBalance: '0',
+        usdBalancef: '0',
+        balanceStatus: status
+      });
+    }
+    return Object.assign({}, token, { balanceStatus: status });
+  });
+  Vue.set(state.tokens, network.type.name, updated);
 };
 
 const DELETE_CUSTOM_TOKEN = function (state, { token, rootGetters }) {
@@ -86,6 +113,41 @@ const DELETE_HIDDEN_TOKEN = function (state, { token, rootGetters }) {
   Vue.set(state.hiddenTokens, network.type.name, currentHiddenTokens);
 };
 
+const SET_CUSTOM_TOKENS_LOADING = function (state, { rootGetters }) {
+  const network = rootGetters && rootGetters['global/network'];
+  if (!network || !network.type) return;
+  const existing = state.tokens[network.type.name];
+  if (!Array.isArray(existing) || existing.length === 0) return;
+  const updated = existing.map(token =>
+    Object.assign({}, token, {
+      balance: '0',
+      balancef: '0',
+      usdBalance: '0',
+      usdBalancef: '0',
+      balanceStatus: 'loading'
+    })
+  );
+  Vue.set(state.tokens, network.type.name, updated);
+};
+
+const CLEAR_CUSTOM_TOKEN_BALANCES = function (state) {
+  if (!state.tokens || typeof state.tokens !== 'object') return;
+  Object.keys(state.tokens).forEach(netName => {
+    const list = state.tokens[netName];
+    if (!Array.isArray(list)) return;
+    const cleared = list.map(token =>
+      Object.assign({}, token, {
+        balance: '0',
+        balancef: '0',
+        usdBalance: '0',
+        usdBalancef: '0',
+        balanceStatus: 'loading'
+      })
+    );
+    Vue.set(state.tokens, netName, cleared);
+  });
+};
+
 const DELETE_ALL_TOKENS = function (state, { rootGetters }) {
   const network = rootGetters['global/network'];
   let customTokensByNetwork = state.tokens[network.type.name];
@@ -111,6 +173,9 @@ const DELETE_ALL_CUSTOM_PATHS = function (state) {
 
 export default {
   SET_CUSTOM_TOKEN,
+  SET_CUSTOM_TOKEN_STATUS,
+  SET_CUSTOM_TOKENS_LOADING,
+  CLEAR_CUSTOM_TOKEN_BALANCES,
   DELETE_ALL_TOKENS,
   DELETE_CUSTOM_TOKEN,
   INIT_STORE,

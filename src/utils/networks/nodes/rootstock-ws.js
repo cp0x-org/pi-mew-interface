@@ -1,8 +1,8 @@
 import { ROOTSTOCK } from '../types';
 export default {
   type: ROOTSTOCK,
-  service: 'RSK Public Websocket',
-  url: 'wss://nodes.mewapi.io/ws/rsk',
+  service: 'rsk.co',
+  url: 'https://public-node.rsk.co',
   auth: null,
   username: '',
   password: ''

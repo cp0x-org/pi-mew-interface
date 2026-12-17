@@ -8,12 +8,9 @@
       <module-send />
     </template>
     <template #rightColItem1>
-      <module-trending-tokens draggable />
-    </template>
-    <template #rightColItem2>
       <module-tokens-value draggable />
     </template>
-    <template v-if="hasHistory" #rightColItem3>
+    <template v-if="hasHistory" #rightColItem2>
       <module-transfer-history draggable />
     </template>
   </the-wrapper-wallet>
@@ -29,8 +26,7 @@ export default {
       import('@/views/components-wallet/TheWrapperWallet'),
     ModuleTokensValue: () => import('@/modules/balance/ModuleTokensValue'),
     ModuleTransferHistory: () =>
-      import('@/modules/transfer-history/ModuleTransferHistory'),
-    ModuleTrendingTokens: () => import('@/modules/swap/ModuleTrendingTokens')
+      import('@/modules/transfer-history/ModuleTransferHistory')
   },
   computed: {
     ...mapGetters('notifications', ['txNotifications']),
@@ -38,7 +34,7 @@ export default {
       return this.txNotifications && this.txNotifications.length > 0;
     },
     totalRightColItems() {
-      return this.hasHistory ? 3 : 2;
+      return this.hasHistory ? 2 : 1;
     }
   }
 };

@@ -26,8 +26,11 @@ tests_output/
 release
 chrome-extension
 .env
+.env.local
+.env.*.local
 .history
 .env-v7
+public/config.json
 
 
 # Generated files

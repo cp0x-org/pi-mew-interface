@@ -400,12 +400,15 @@ export default {
         this.token.decimals = parseInt(decimals);
         this.token.balance = balance;
         this.token.balancef = this.getTokenBalance(balance, decimals).value;
+        this.token.balanceStatus = 'loaded';
         this.loading = false;
         this.step = 2;
       } catch {
         this.token.contract = this.contractAddress;
+        this.token.balance = '0';
         this.token.balancef = '0';
         this.token.usdBalancef = '0.00';
+        this.token.balanceStatus = 'error';
         this.loading = false;
         this.step = 2;
       }

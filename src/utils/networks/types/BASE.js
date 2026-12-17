@@ -26,5 +26,5 @@ export default {
   },
   coingeckoID: 'base',
   gasPriceMultiplier: 1,
-  balanceApi: 'https://partners.mewapi.io/balances/base/'
+  balanceApi: ''
 };

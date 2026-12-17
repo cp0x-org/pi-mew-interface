@@ -15,9 +15,8 @@ import commonGenerator from '@/core/helpers/commonGenerator';
 import toBuffer from '@/core/helpers/toBuffer';
 import walletconnect from '@/assets/images/icons/wallets/walletconnect.svg';
 import { BASE, BSC, ETH, OP, POL, ARB } from '@/utils/networks/types';
+import { getWalletConnectProjectId } from '@/core/helpers/runtimeConfig';
 
-// eslint-disable-next-line
-const projectId = WALLET_CONNECT_PROJECT_ID;
 const IS_HARDWARE = false;
 class WalletConnectWallet {
   constructor(signClient, identifier) {
@@ -102,6 +101,14 @@ class WalletConnectWallet {
   }
 }
 const createWallet = async (identifier = WALLET_TYPES.WALLET_CONNECT) => {
+  const projectId = getWalletConnectProjectId();
+  if (!projectId) {
+    throw new Error('WalletConnect is not configured in /config.json');
+  }
+  const appOrigin =
+    typeof window !== 'undefined' && window.location && window.location.origin
+      ? window.location.origin
+      : 'https://mew.cp0x.com';
   const allChainIds =
     identifier === WALLET_TYPES.WALLET_CONNECT
       ? Object.values(nodes)
@@ -120,11 +127,10 @@ const createWallet = async (identifier = WALLET_TYPES.WALLET_CONNECT) => {
     methods: ['eth_sendTransaction', 'personal_sign'],
     events: ['chainChanged', 'accountsChanged'],
     metadata: {
-      name: 'MyEtherWallet Inc',
-      description:
-        'MyEtherWallet (MEW) is a free, open-source, client-side interface for generating Ethereum wallets & more. Interact with the Ethereum blockchain easily & securely.',
-      url: 'https://myetherwallet.com',
-      icons: ['https://www.myetherwallet.com/favicon.png']
+      name: 'mew cp0x',
+      description: 'MEW Permissionless Interface by cp0x',
+      url: appOrigin,
+      icons: [`${appOrigin}/favicon.png`]
     },
     qrModalOptions: {
       themeVariables: {

@@ -33,16 +33,6 @@
             >
           </li>
         </ol>
-        <p class="pt-3 ml-3">
-          Need more help?
-          <a
-            href="https://kb.myetherwallet.com/en/hardware-wallets/using-coolwallet-with-mew/"
-            rel="noopener noreferrer"
-            target="_blank"
-            >Read More
-            <v-icon size="small" color="greenPrimary"> mdi-launch </v-icon>
-          </a>
-        </p>
         <p>
           Note: If device is not available in the pairing selection pop-up,
           please enable

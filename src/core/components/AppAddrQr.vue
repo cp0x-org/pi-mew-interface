@@ -35,11 +35,14 @@
     =====================================================================================
     -->
     <div class="wallet-card-container">
-      <img
+      <div
         class="wallet-card"
-        :src="'https://mewcard.mewapi.io/?address=' + address"
-        alt="MEW Card"
-        @load="animateMewCard()"
+        style="
+          width: 100%;
+          height: 100%;
+          border-radius: 16px;
+          background: linear-gradient(135deg, #0b2840 0%, #154c79 100%);
+        "
       />
       <div class="inner-content pa-3 pa-sm-8 d-flex align-center">
         <div class="white pa-1" style="border-radius: 7px">
@@ -64,12 +67,10 @@
   </div>
 </template>
 <script>
-import anime from 'animejs/lib/anime.es.js';
 import clipboardCopy from 'clipboard-copy';
 import { Toast, SUCCESS } from '@/modules/toast/handler/handlerToast';
 import { mapState, mapGetters } from 'vuex';
 import { toChecksumAddress } from '@/core/helpers/addressUtils';
-import { isObject } from 'lodash';
 export default {
   computed: {
     ...mapState('wallet', ['address']),
@@ -86,18 +87,6 @@ export default {
     },
     getNetwork() {
       return this.network ? this.network.type.currencyName : 'ETH';
-    },
-    animateMewCard() {
-      const el = document.querySelector('.mew-card');
-      if (!el || !isObject(el?.style)) return;
-      el.style.opacity = 0;
-      anime({
-        targets: el,
-        opacity: 1,
-        delay: 1300,
-        duration: 500,
-        easing: 'easeInOutQuad'
-      });
     }
   }
 };

@@ -1,6 +1,7 @@
 // For authoring Nightwatch tests, see
 // https://nightwatchjs.org/guide
 const { chunk } = require('lodash');
+const { startBrowser } = require('../functions');
 
 const css = 'css selector';
 let phrases = [];
@@ -25,34 +26,19 @@ module.exports = {
   },
   'create wallet mnemonic': async browser => {
     // start browser
+    startBrowser(browser);
     browser.windowMaximize();
+
+    // create a new wallet
     browser
-      .url('https://localhost:8080')
-      .waitForElementVisible('#app')
-
-      // remove popups
-      .click(css, '#app')
-      .click(css, '#app')
-
-      // remove footer
-      .click(css, '.HideWalletBanner')
-
-      // create a new wallet
       .waitForElementVisible(css, '.HomeCreateWallet')
-      .click(css, '#app')
       .click(css, '.HomeCreateWallet')
       .assert.urlContains('/wallet/create');
 
-    // click software
+    // select mnemonic phrase directly
     browser
-      .waitForElementVisible('.CreateSoftwareWallet', 500)
-      .click(css, '.CreateSoftwareWallet')
-      .assert.urlContains('/software');
-
-    // select mnemonic phrase
-    browser
-      .waitForElementVisible(css, '.CreateWalletSoftwareOverviewMnemonic')
-      .click(css, '.CreateWalletSoftwareOverviewMnemonic');
+      .waitForElementVisible(css, '.CreateWalletMnemonicCard')
+      .click(css, '.CreateWalletMnemonicCard');
 
     // step 1
     browser.assert
@@ -91,8 +77,6 @@ module.exports = {
     browser
       .waitForElementVisible(css, '.CreateMnemonicAccessWallet')
       .click(css, '.CreateMnemonicAccessWallet')
-      .assert.urlContains('dashboard')
-      .moveTo(null, 500, 0)
-      .mouseButtonClick();
+      .assert.urlContains('dashboard');
   }
 };

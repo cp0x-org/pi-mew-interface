@@ -22,8 +22,8 @@ const NEED_PASSWORD = false;
 class TrezorWallet {
   constructor() {
     Trezor.manifest({
-      email: 'dev@myetherwallet.com',
-      appUrl: 'https://www.myetherwallet.com'
+      email: 'contact@cp0x.com',
+      appUrl: 'https://mew.cp0x.com'
     });
 
     this.identifier = WALLET_TYPES.TREZOR;

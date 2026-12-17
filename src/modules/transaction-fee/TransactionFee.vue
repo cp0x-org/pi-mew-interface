@@ -13,23 +13,15 @@
       <template #dialogBody>
         <div class="mew-heading-1 mb-2">How are fees determined?</div>
         <div class="mt-6 textLight--text">
-          Transaction fees are charged by Ethereum miners, not MEW. We can't
-          influence them and we don't receive any part of the transaction fees
-          that you pay.
+          Transaction fees are set by the Ethereum network, not by cp0x. We
+          cannot influence network gas prices and receive zero fee from your
+          transactions.
         </div>
         <div class="mew-heading-1 my-2 mt-6">What should I do?</div>
         <div class="mt-6 textLight--text">
-          Good news! You have options! If you’re not in a hurry, you can use the
-          “Normal” setting and your transaction will be mined at a later time.
-          MEW supports Ethereum scaling solutions Polygon and Binance Smart
-          Chain (accessible on MEW web and Android). Consider using these chains
-          to avoid congestion and save on fees. Learn how
-          <a
-            rel="noopener noreferrer"
-            target="_blank"
-            href="https://help.myetherwallet.com/en/?q=network"
-            >here</a
-          >.
+          If you are not in a hurry, you can choose the “Normal” priority
+          setting, or switch to a supported L2 network such as Arbitrum,
+          Optimism, Base, or Polygon.
         </div>
       </template>
     </app-modal>
@@ -72,6 +64,27 @@
         type="heading"
         class="mt-2 px-sm-2 align-center d-block d-sm-none"
       />
+      <div
+        v-if="showFee && !hasValidGasQuote"
+        class="d-flex align-center justify-space-between mt-2 px-2"
+      >
+        <span class="mew-label textLight--text">
+          {{
+            gasQuoteFailed
+              ? 'Unable to fetch current network fee from RPC.'
+              : 'Fetching current network fee...'
+          }}
+        </span>
+        <v-btn
+          x-small
+          text
+          color="greenPrimary"
+          :loading="retryingGasQuote"
+          @click="retryGasQuote"
+        >
+          Retry
+        </v-btn>
+      </div>
     </div>
 
     <v-row v-if="!gettingFee && showFee">
@@ -144,21 +157,11 @@
       -->
         <div class="d-flex flex-wrap justify-space-between">
           <div
-            v-if="!gettingFee & hasError"
+            v-if="!gettingFee && hasError"
             :class="[hasError ? 'redPrimary--text' : '']"
             class="ml-2"
           >
             {{ error }}
-            <a
-              v-if="notEnoughEth && network.type.canBuy"
-              @click="
-                () => {
-                  openBuySell('TransactionFee');
-                }
-              "
-            >
-              Buy more {{ network.type.currencyName }}
-            </a>
           </div>
           <div>
             <div
@@ -185,15 +188,13 @@ import {
   formatFloatingPointValue
 } from '@/core/helpers/numberFormatHelper';
 import { estimatedTime } from '@/core/helpers/gasPriceHelper';
+import { Toast, ERROR } from '@/modules/toast/handler/handlerToast';
 
-import handlerAnalytics from '@/modules/analytics-opt-in/handlers/handlerAnalytics.mixin';
-import buyMore from '@/core/mixins/buyMore.mixin.js';
 export default {
   name: 'AppTransactionFee',
   components: {
     AppNetworkSettingsModal: () => import('./AppNetworkSettingsModal.vue')
   },
-  mixins: [buyMore, handlerAnalytics],
   props: {
     showFee: {
       type: Boolean,
@@ -229,13 +230,26 @@ export default {
     }
   },
   data() {
-    return { gasPriceModal: false, openHighFeeNote: false, interval: () => {} };
+    return {
+      gasPriceModal: false,
+      openHighFeeNote: false,
+      interval: null,
+      retryInterval: null,
+      retryingGasQuote: false,
+      gasQuoteFailed: false
+    };
   },
   computed: {
     ...mapGetters('external', ['fiatValue']),
-    ...mapGetters('global', ['network', 'isEthNetwork', 'gasPriceByType']),
+    ...mapGetters('global', [
+      'network',
+      'isEthNetwork',
+      'gasPriceByType',
+      'hasValidGasQuote'
+    ]),
     ...mapGetters('wallet', ['hasGasPriceOption']),
-    ...mapState('global', ['gasPriceType', 'preferredCurrency']),
+    ...mapState('wallet', ['web3', 'isOfflineApp']),
+    ...mapState('global', ['gasPriceType', 'preferredCurrency', 'online']),
     txFeeInEth() {
       return fromWei(this.txFee);
     },
@@ -267,26 +281,86 @@ export default {
     gasPriceModal() {
       clearInterval(this.interval);
       this.interval = this.setGasPriceInterval();
+    },
+    hasValidGasQuote(val) {
+      if (val) {
+        this.gasQuoteFailed = false;
+      }
     }
   },
   mounted() {
     // update gasprice every 2 minutes
     this.interval = this.setGasPriceInterval();
+    this.retryInterval = setInterval(() => {
+      const prov = this.web3 && this.web3.currentProvider;
+      if (
+        !this.hasValidGasQuote &&
+        this.online &&
+        !this.isOfflineApp &&
+        prov &&
+        !prov.isBlocked
+      ) {
+        this.updateGasPrice()
+          .then(() => {
+            if (this.hasValidGasQuote) {
+              this.gasQuoteFailed = false;
+            }
+          })
+          .catch(() => {
+            this.gasQuoteFailed = true;
+          });
+      }
+    }, 15000);
+  },
+  beforeDestroy() {
+    clearInterval(this.interval);
+    clearInterval(this.retryInterval);
   },
   methods: {
     ...mapActions('global', ['updateGasPrice']),
+    retryGasQuote() {
+      if (this.retryingGasQuote) return;
+      this.retryingGasQuote = true;
+      this.updateGasPrice()
+        .then(() => {
+          this.gasQuoteFailed = !this.hasValidGasQuote;
+        })
+        .catch(err => {
+          this.gasQuoteFailed = true;
+          Toast(
+            (err && err.message) || 'Unable to fetch current gas price.',
+            {},
+            ERROR
+          );
+        })
+        .finally(() => {
+          this.retryingGasQuote = false;
+        });
+    },
     setGasPriceInterval() {
       return setInterval(() => {
-        this.handleLocalGasPrice(this.gasPriceByType(this.gasPrice));
+        if (this.hasValidGasQuote) {
+          this.handleLocalGasPrice(this.gasPriceByType(this.gasPriceType));
+        }
       }, 60 * 2000);
     },
     closeGasPrice() {
       this.gasPriceModal = false;
     },
     openGasPriceModal() {
-      this.updateGasPrice().then(() => {
-        this.gasPriceModal = true;
-      });
+      this.updateGasPrice()
+        .then(() => {
+          if (this.hasValidGasQuote) {
+            this.gasPriceModal = true;
+          }
+        })
+        .catch(err => {
+          Toast(
+            (err && err.message) || 'Unable to fetch current gas price.',
+            {},
+            ERROR
+          );
+        });
     },
     handleLocalGasPrice(val) {
       this.$emit('onLocalGasPrice', val);

@@ -1,14 +1,13 @@
 import vuexStore from '@/core/store';
+import { IMPORTABLE_GLOBAL_KEYS } from '@/core/store/global/mutations';
 import { mapActions } from 'vuex';
-import { toWei } from 'web3-utils';
-import { includes, isString, keys } from 'lodash';
+import { isString, keys } from 'lodash';
 import xss from 'xss';
-import { Toast, ERROR } from '@/modules/toast/handler/handlerToast';
 
 export default class Settings {
   constructor() {
     this.$store = vuexStore;
-    this.validFields = Object.keys(this.$store.state.global);
+    this.validFields = Array.from(IMPORTABLE_GLOBAL_KEYS);
     Object.assign(this, mapActions('global', ['setImportedState']));
   }
 
@@ -19,20 +18,35 @@ export default class Settings {
       const _this = this;
       try {
         const reader = new FileReader();
-        reader.onerror = e => {
-          Toast(e.message, {}, ERROR);
+        reader.onerror = () => {
+          reject(
+            new Error(
+              (reader.error && reader.error.message) ||
+                'Failed to read settings file'
+            )
+          );
         };
         reader.onloadend = evt => {
+          if (reader.error) return;
           const file = evt.target.result;
           try {
             const obj = JSON.parse(file);
             const parsedObj = _this._validateImportObject(obj);
             // sets the imported state to the store
-            _this.setImportedState(parsedObj).then(() => {
-              resolve();
-            });
-          } catch ({ message }) {
-            Toast('Invalid JSON: ' + message, {}, ERROR);
+            _this
+              .setImportedState(parsedObj)
+              .then(() => {
+                resolve();
+              })
+              .catch(err => {
+                reject(err);
+              });
+          } catch (err) {
+            reject(
+              new Error(
+                'Invalid JSON: ' + ((err && err.message) || String(err))
+              )
+            );
           }
         };
         reader.readAsBinaryString(file);
@@ -46,7 +60,14 @@ export default class Settings {
     const body = document.body;
     const time = new Date();
     const filename = `Store-Export-${time.getTime()}.json`;
-    const newObj = Object.assign({}, this.$store.state.global);
+    const newObj = {};
+    this.validFields.forEach(field => {
+      if (
+        Object.prototype.hasOwnProperty.call(this.$store.state.global, field)
+      ) {
+        newObj[field] = this.$store.state.global[field];
+      }
+    });
     const el = document.createElement('a');
     el.setAttribute(
       'href',
@@ -61,19 +82,15 @@ export default class Settings {
   }
 
   // Validates the passed object for import
-  // strips strings and only accepts certain keys
+  // strips strings and only accepts safe preference keys
   _validateImportObject(obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+      throw new Error('Imported settings root must be a JSON object');
+    }
     const newObj = {};
     keys(obj).forEach(item => {
-      if (includes(this.validFields, item)) {
-        if (item === 'gasPrice') {
-          // converts gasPrice back to BN instance
-          // this is assuming that when exporting, it gets converted to string
-          newObj[item] = toWei(item);
-        } else {
-          // strip tags for string, otherwise return item
-          newObj[item] = isString(obj[item]) ? xss(obj[item]) : obj[item];
-        }
+      if (IMPORTABLE_GLOBAL_KEYS.has(item)) {
+        newObj[item] = isString(obj[item]) ? xss(obj[item]) : obj[item];
       }
     });
     return newObj;

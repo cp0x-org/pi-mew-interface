@@ -4,12 +4,12 @@ export default class UNS {
   constructor() {
     const mainnet = {
       network: 'mainnet',
-      url: 'https://nodes.mewapi.io/rpc/eth'
+      url: 'https://ethereum-rpc.publicnode.com'
     };
 
     const polygon = {
       network: 'polygon-mainnet',
-      url: 'https://nodes.mewapi.io/rpc/matic'
+      url: 'https://polygon-bor-rpc.publicnode.com'
     };
     const resolution = new Resolution({
       sourceConfig: {

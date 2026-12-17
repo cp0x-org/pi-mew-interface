@@ -1,10 +1,5 @@
 <template>
   <mew-overlay
-    :footer="{
-      text: 'Need help?',
-      linkTitle: 'Contact support',
-      link: 'mailto:support@myetherwallet.com'
-    }"
     :title="title"
     :show-overlay="onSettings"
     :back="editMode || addMode ? back : null"
@@ -62,23 +57,6 @@
     </mew-expand-panel>
     <!--
     =====================================================================================
-      Consent to Data Sharing slider
-    =====================================================================================
-    -->
-    <div v-if="online && !addMode && !editMode" class="mt-3 px-8">
-      <div class="matomo-tracking-switch">
-        <v-switch
-          :label="`Data tracking ${consentToTrack ? 'On' : 'Off'}`"
-          :input-value="consentToTrack"
-          inset
-          color="greenPrimary"
-          off-icon="mdi-alert-circle"
-          @change="setConsent"
-        />
-      </div>
-    </div>
-    <!--
-    =====================================================================================
       Add / Edit Address Book overlay
     =====================================================================================
     -->
@@ -97,7 +75,6 @@ import { mapState, mapGetters } from 'vuex';
 import { ROUTES_HOME, ROUTES_WALLET } from '@/core/configs/configRoutes';
 import handlerSettings from './handler/handlerSettings';
 import gasPriceMixin from './handler/gasPriceMixin';
-import handlerAnalytics from '@/modules/analytics-opt-in/handlers/handlerAnalytics.mixin';
 const modes = ['add', 'edit'];
 
 export default {
@@ -111,7 +88,7 @@ export default {
       import('@/modules/address-book/components/AddressBookAddEdit'),
     SettingsLocaleConfig: () => import('./components/SettingsLocaleConfig.vue')
   },
-  mixins: [gasPriceMixin, handlerAnalytics],
+  mixins: [gasPriceMixin],
   beforeRouteLeave(to, from, next) {
     if (to.name == ROUTES_HOME.ACCESS_WALLET.NAME) {
       next({ name: ROUTES_WALLET.DASHBOARD.NAME });
@@ -134,8 +111,6 @@ export default {
   },
   computed: {
     ...mapState('addressBook', ['addressBookStore']),
-    ...mapState('global', ['online']),
-    ...mapState('popups', ['consentToTrack']),
     ...mapGetters('wallet', ['hasGasPriceOption']),
     importPanel() {
       return `panelBody${!this.hasGasPriceOption ? 2 : 1}`;

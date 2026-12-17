@@ -191,7 +191,7 @@ export default {
   },
   computed: {
     ...mapGetters('wallet', ['tokensList', 'web3']),
-    ...mapState('wallet', ['web3', 'loadingWalletInfo']),
+    ...mapState('wallet', ['web3', 'loadingWalletInfo', 'balanceStatus']),
     ...mapGetters('custom', [
       'customTokens',
       'hasCustom',
@@ -211,12 +211,14 @@ export default {
     hasTokens() {
       return (
         !this.loading &&
+        this.balanceStatus === 'loaded' &&
         (this.tokensData.length > 0 || this.hiddenTokens.length > 0)
       );
     },
     emptyWallet() {
       return (
         !this.loading &&
+        this.balanceStatus === 'loaded' &&
         this.tokensData.length === 0 &&
         this.hiddenTokens.length === 0
       );
@@ -227,6 +229,7 @@ export default {
      * will be sorted by usd balance for both
      */
     tokensData() {
+      if (this.balanceStatus !== 'loaded') return [];
       if (!this.tokensList && !this.customTokens && !this.hiddenTokens)
         return [];
       const customTokens = this.customTokens.reduce((arr, item) => {
@@ -264,12 +267,18 @@ export default {
      */
     formatValues(item) {
       const newObj = {};
-      newObj.balance = [
-        item.balancef
-          ? item.balancef + ' ' + item.symbol
-          : '0' + ' ' + item.symbol,
-        item.usdBalancef ? this.getFiatValue(item.usdBalancef) : '0'
-      ];
+      if (item.balanceStatus === 'error') {
+        newObj.balance = ['Unavailable', ''];
+      } else if (item.balanceStatus === 'loading') {
+        newObj.balance = ['Loading...', ''];
+      } else {
+        newObj.balance = [
+          item.balancef
+            ? item.balancef + ' ' + item.symbol
+            : '0' + ' ' + item.symbol,
+          item.usdBalancef ? this.getFiatValue(item.usdBalancef) : '0'
+        ];
+      }
       newObj.usdBalance = item.usdBalance ? item.usdBalance : '0';
       newObj.token = item.symbol;
       newObj.cap = item.market_capf !== '0' ? item.market_capf : '';

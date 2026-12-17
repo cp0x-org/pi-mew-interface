@@ -17,6 +17,8 @@
     "build:history": "ROUTER_MODE=history npm run build",
     "build:history:sourcemaps": "ROUTER_MODE=history FULL_SOURCEMAPS=true npm run build",
     "build:offline": "WEBPACK_INTEGRITY=false BUILD=offline npm run build:hash",
+    "build:detox-online": "npm run update:lists && ROUTER_MODE=hash WEBPACK_INTEGRITY=false vue-cli-service build",
+    "build:detox-offline": "npm run update:lists && ROUTER_MODE=hash WEBPACK_INTEGRITY=false BUILD=offline vue-cli-service build",
     "codecov": "npm run test && codecov",
     "dev": "npm run update && npm run juststart",
     "juststart": "vue-cli-service serve --watch",

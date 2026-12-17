@@ -1,8 +1,8 @@
 <template>
   <div>
     <div class="textMedium--text mb-5">
-      This fee is charged by the Ethereum network and fluctuates depending on
-      network traffic. MEW does not profit from this fee.
+      This fee is charged by the network and fluctuates depending on network
+      traffic. Neither cp0x nor this interface adds any fee.
     </div>
 
     <!--
@@ -107,19 +107,12 @@
         </div>
       </div>
     </div>
-    <div class="mt-4 d-flex flex-column align-center">
-      <div v-if="!fromSettings && showGetMoreEth" class="mt-3">
-        <span class="secondary--text">Can't increase priority? </span>
-        <a
-          v-if="network.type.canBuy"
-          @click="
-            () => {
-              openBuySell('SettingsGasPrice');
-            }
-          "
-        >
-          Buy more {{ network.type.currencyName }}
-        </a>
+    <div
+      v-if="!fromSettings && showGetMoreEth"
+      class="mt-4 d-flex flex-column align-center"
+    >
+      <div class="mt-3 secondary--text">
+        Not enough {{ network.type.currencyName }} for higher priority.
       </div>
     </div>
   </div>
@@ -136,11 +129,9 @@ import {
   formatFloatingPointValue,
   toBNSafe
 } from '@/core/helpers/numberFormatHelper';
-import buyMore from '@/core/mixins/buyMore.mixin.js';
 
 export default {
   name: 'SettingsGasPrice',
-  mixins: [buyMore],
   props: {
     setSelected: {
       type: Function,

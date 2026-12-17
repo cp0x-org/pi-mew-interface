@@ -24,6 +24,6 @@ export default {
   gasPriceMultiplier: 1.7,
   canBuy: true,
   coingeckoID: 'polygon-ecosystem-token',
-  balanceApi: 'https://partners.mewapi.io/balances/matic/',
+  balanceApi: '',
   ensEnkryptType: 'MATIC'
 };

@@ -219,9 +219,9 @@
 </template>
 
 <script>
-import { mapGetters, mapState } from 'vuex';
+import { mapActions, mapGetters, mapState } from 'vuex';
 import { isAddress, fromWei, toHex, toBN } from 'web3-utils';
-import { Transaction } from 'ethereumjs-tx';
+import { TransactionFactory } from '@ethereumjs/tx';
 import { BigNumber } from 'bignumber.js';
 import { toChecksumAddress } from 'ethereumjs-util';
 import { isEmpty } from 'lodash';
@@ -234,12 +234,6 @@ export default {
   components: {
     NetworkSwitch: () =>
       import('@/modules/network/components/NetworkSwitch.vue')
-  },
-  props: {
-    isHomePage: {
-      type: Boolean,
-      default: true
-    }
   },
   data: () => ({
     dialog: false,
@@ -299,23 +293,14 @@ export default {
     ...mapState('addressBook', ['addressBookStore']),
     ...mapGetters('global', ['network']),
     addresses() {
-      return this.isHomePage
-        ? [
-            {
-              address: '0xDECAF9CD2367cdbb726E904cD6397eDFcAe6068D',
-              currency: 'ETH',
-              nickname: 'MEW Donations',
-              resolverAddr: '0xDECAF9CD2367cdbb726E904cD6397eDFcAe6068D'
-            }
-          ]
-        : this.address
+      return this.address
         ? [
             {
               address: toChecksumAddress(this.address),
               nickname: 'My Address',
               resolverAddr: ''
             }
-          ]
+          ].concat(this.addressBookStore)
         : [].concat(this.addressBookStore);
     },
     detailLength() {
@@ -345,7 +330,14 @@ export default {
       return sig;
     }
   },
+  mounted() {
+    const prov = this.web3 && this.web3.currentProvider;
+    if (!prov || (!prov.isBlocked && prov.connected === false)) {
+      this.setWeb3Instance();
+    }
+  },
   methods: {
+    ...mapActions('wallet', ['setWeb3Instance']),
     handleBack() {
       if (this.currentStep === 3) {
         this.checkTx('');
@@ -498,23 +490,75 @@ export default {
      ***********************************************************************************/
     async rawTxData() {
       try {
-        const tx = new Transaction(this.getRawTransaction, {
-          common: commonGenerator(this.network)
-        });
-        const txValues = tx.toJSON(true);
-        const txChain = tx.getChainId();
-        const txFrom = sanitizeHex(tx.getSenderAddress().toString('hex'));
+        const rawHex = sanitizeHex(this.getRawTransaction);
+        const stripped = rawHex.startsWith('0x') ? rawHex.slice(2) : rawHex;
+        if (
+          !stripped ||
+          stripped.length % 2 !== 0 ||
+          !/^[0-9a-fA-F]+$/.test(stripped)
+        ) {
+          throw new Error('Malformed signature');
+        }
+        const tx = TransactionFactory.fromSerializedData(
+          Buffer.from(stripped, 'hex'),
+          {
+            common: commonGenerator(this.network)
+          }
+        );
+        const expectedChainId = Number(this.network.type.chainID);
+        let txChain = expectedChainId;
+        if (tx.chainId !== undefined && tx.chainId !== null) {
+          txChain = Number(tx.chainId.toString());
+        } else if (tx.v !== undefined && tx.v !== null) {
+          const vNum = Number(tx.v.toString());
+          if (vNum >= 35) {
+            txChain = Math.floor((vNum - 35) / 2);
+          }
+        }
+        if (txChain !== expectedChainId) {
+          throw new Error('chain id mismatch');
+        }
         this.validTx = tx.verifySignature();
-        const fee = tx.getBaseFee().toString();
+        if (!this.validTx) {
+          throw new Error('Invalid transaction signature');
+        }
+        const txFrom = sanitizeHex(tx.getSenderAddress().toString());
+        const txTo = tx.to ? sanitizeHex(tx.to.toString()) : '';
+        const effectiveGasPrice = tx.gasPrice
+          ? tx.gasPrice.toString()
+          : tx.maxFeePerGas
+          ? tx.maxFeePerGas.toString()
+          : '0';
+        const txGasLimitStr = tx.gasLimit ? tx.gasLimit.toString() : '0';
+        const txValueStr = tx.value ? tx.value.toString() : '0';
+        // Use the signed fee cap (gasLimit * maxFeePerGas + value for EIP-1559,
+        // or gasLimit * gasPrice + value for legacy) instead of tx.getUpfrontCost()
+        // which defaults baseFee to 0 in @ethereumjs/tx 3.5.2.
+        const fee = new BigNumber(txGasLimitStr)
+          .times(effectiveGasPrice)
+          .plus(txValueStr)
+          .toFixed();
+        const txDataHex = tx.data
+          ? sanitizeHex(Buffer.from(tx.data).toString('hex'))
+          : '0x';
         const basicDetails = {
           from: txFrom,
-          nonce: this.gtr(txValues.nonce),
-          gasPrice: this.gtr(txValues.gasPrice),
-          gasLimit: this.gtr(txValues.gasLimit),
-          to: txValues.to,
-          value: fromWei(this.gtr(txValues.value), 'ether'),
-          data: txValues.data
+          nonce: this.gtr(tx.nonce ? tx.nonce.toString() : '0'),
+          gasPrice: this.gtr(effectiveGasPrice),
+          gasLimit: this.gtr(tx.gasLimit ? tx.gasLimit.toString() : '0'),
+          to: txTo,
+          value: fromWei(
+            this.gtr(tx.value ? tx.value.toString() : '0'),
+            'ether'
+          ),
+          data: txDataHex
         };
+        if (tx.maxPriorityFeePerGas) {
+          basicDetails.maxPriorityFeePerGas = this.gtr(
+            tx.maxPriorityFeePerGas.toString()
+          );
+          basicDetails.maxFeePerGas = this.gtr(effectiveGasPrice);
+        }
         return {
           fee,
           raw: {
@@ -529,14 +573,16 @@ export default {
         const errors = {
           'invalid rlp: total length is larger than the data':
             'Malformed signature',
-          'chain id': 'Incorrect network selected'
+          'Malformed signature': 'Malformed signature',
+          'chain id': 'Incorrect network selected',
+          'Incompatible EIP155': 'Incorrect network selected'
         };
         this.signatureError = true;
         this.validTx = false;
         const errorMsgs = Object.keys(errors);
         const foundError = errorMsgs.find(e => {
           if (!message) return false;
-          return message.includes(e);
+          return message.toLowerCase().includes(e.toLowerCase());
         });
         if (foundError) {
           this.signatureMessage = [errors[foundError]];

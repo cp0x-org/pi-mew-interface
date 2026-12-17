@@ -8,6 +8,25 @@
         @setPath="setPath"
       />
     </div>
+    <div v-if="rpcWarning" class="mb-4">
+      <mew-alert
+        theme="warning"
+        hide-close-icon
+        title="RPC verification failed — balances unavailable"
+        :description="rpcWarning"
+      />
+      <div v-if="hasCustomRpcForNetwork" class="mt-2">
+        <v-btn
+          small
+          outlined
+          color="greenPrimary"
+          class="text-none"
+          @click="resetBrokenCustomRpc"
+        >
+          Reset Custom RPC for {{ network.type.name }}
+        </v-btn>
+      </div>
+    </div>
     <mew-expand-panel :interactive-content="true" :panel-items="panelItems">
       <!--
           =====================================================================================
@@ -195,6 +214,14 @@ import { isEmpty, isEqual } from 'underscore';
 import ENS from '@ensdomains/ensjs';
 import Web3 from 'web3';
 import { isValidAddress } from 'ethereumjs-util';
+import MEWProvider from '@/utils/web3-provider';
+import { EventBus } from '@/core/plugins/eventBus';
+import WALLET_TYPES from '@/modules/access-wallet/common/walletTypes';
+import {
+  resolveVerifiedRpc,
+  getRawCustomRpc,
+  clearCustomRpc
+} from '@/core/helpers/runtimeConfig';
 
 const MAX_ADDRESSES = 5;
 
@@ -297,29 +324,31 @@ export default {
     return {
       currentIdx: 0,
       acceptTerms: false,
-      label: 'To access my wallet, I accept ',
-      link: {
-        title: 'Terms',
-        url: 'https://www.myetherwallet.com/terms-of-service'
-      },
+      label: 'I understand I am responsible for keeping my keys safe',
+      link: {},
       selectedAddress: '',
       accountAddress: '',
       /*Network Items: */
       panelNetworkSubstring: '',
       /* Path Items: */
       addressPage: 0,
-      accounts: []
+      accounts: [],
+      activeWeb3: null,
+      loadEpoch: 0,
+      isComponentDestroyed: false,
+      rpcWarning: ''
     };
   },
   computed: {
     ...mapGetters('global', ['network']),
     ...mapState('addressBook', ['addressBookStore']),
     ...mapState('wallet', ['isOfflineApp']),
+    hasCustomRpcForNetwork() {
+      void this.rpcWarning;
+      return Boolean(getRawCustomRpc(this.network.type.chainID));
+    },
     buttonDisabled() {
       return !this.acceptTerms || this.selectedAddress === '';
-    },
-    web3() {
-      return new Web3(this.network.url);
     },
     isLoading() {
       return this.accounts.length !== MAX_ADDRESSES;
@@ -434,12 +463,94 @@ export default {
   mounted() {
     if (this.isOfflineApp) {
       this.link = {};
-      this.label = 'To access my wallet, I accept Terms';
+      this.label = 'I understand I am responsible for keeping my keys safe';
     }
     this.setNetworkPanel();
     this.setAccounts();
   },
+  beforeDestroy() {
+    this.isComponentDestroyed = true;
+    this.loadEpoch += 1;
+    this.teardownActiveWeb3();
+  },
   methods: {
+    teardownActiveWeb3() {
+      if (!this.activeWeb3) return;
+      try {
+        if (
+          this.activeWeb3.eth &&
+          typeof this.activeWeb3.eth.clearSubscriptions === 'function'
+        ) {
+          this.activeWeb3.eth.clearSubscriptions();
+        }
+        const prov = this.activeWeb3.currentProvider;
+        if (prov && typeof prov.disconnect === 'function') {
+          prov.disconnect(1000, 'account discovery closed');
+        } else if (
+          prov &&
+          prov.connection &&
+          typeof prov.connection.close === 'function'
+        ) {
+          prov.connection.close();
+        }
+      } catch (e) {
+        // ignore cleanup errors
+      }
+      this.activeWeb3 = null;
+    },
+    async createDiscoveryWeb3(epoch) {
+      this.teardownActiveWeb3();
+      const verified = await resolveVerifiedRpc(this.network);
+      if (this.isComponentDestroyed || epoch !== this.loadEpoch) {
+        return null;
+      }
+      const options = {
+        expectedChainId: this.network.type.chainID
+      };
+      if (verified.fallbackUrls && verified.fallbackUrls.length > 0) {
+        options.fallbackUrls = verified.fallbackUrls;
+      }
+      const instance = new Web3(new MEWProvider(verified.url, options));
+      if (this.isComponentDestroyed || epoch !== this.loadEpoch) {
+        try {
+          if (
+            instance.currentProvider &&
+            typeof instance.currentProvider.disconnect === 'function'
+          ) {
+            instance.currentProvider.disconnect(1000, 'discovery cancelled');
+          }
+        } catch (e) {
+          // ignore
+        }
+        return null;
+      }
+      this.activeWeb3 = instance;
+      return instance;
+    },
+    async resetBrokenCustomRpc() {
+      const epoch = ++this.loadEpoch;
+      try {
+        clearCustomRpc(this.network.type.chainID);
+        this.rpcWarning = '';
+        if (
+          !this.isOfflineApp &&
+          this.$store &&
+          this.$store.state.wallet &&
+          this.$store.state.wallet.identifier !== WALLET_TYPES.WEB3_WALLET
+        ) {
+          await this.$store.dispatch('wallet/setWeb3Instance');
+          EventBus.$emit('rpcConfigChanged');
+        }
+        if (this.isComponentDestroyed || epoch !== this.loadEpoch) {
+          return;
+        }
+        this.changeHandler();
+      } catch (e) {
+        if (!this.isComponentDestroyed) {
+          Toast(e, {}, ERROR);
+        }
+      }
+    },
     setPath(path) {
       this.$emit('setPath', path);
     },
@@ -460,14 +571,35 @@ export default {
        * is empty due to selectedPatch changing
        */
       if (!isEmpty(this.handlerWallet)) {
+        const epoch = ++this.loadEpoch;
         const accountsArray = [];
         try {
           // resets the array to empty
           this.accounts.splice(0);
+          this.rpcWarning = '';
+          let discoveryWeb3 = null;
+          if (!this.isOfflineApp) {
+            try {
+              discoveryWeb3 = await this.createDiscoveryWeb3(epoch);
+              if (this.isComponentDestroyed || epoch !== this.loadEpoch) {
+                return;
+              }
+            } catch (rpcErr) {
+              if (this.isComponentDestroyed || epoch !== this.loadEpoch) return;
+              this.rpcWarning =
+                rpcErr && rpcErr.message
+                  ? rpcErr.message
+                  : 'Unable to verify RPC endpoint for this network.';
+              Toast(this.rpcWarning, {}, ERROR);
+              discoveryWeb3 = null;
+            }
+          }
           const ens =
-            this.network.type.hasOwnProperty('ens') && !this.isOfflineApp
+            discoveryWeb3 &&
+            this.network.type.hasOwnProperty('ens') &&
+            !this.isOfflineApp
               ? new ENS({
-                  provider: this.web3.eth.currentProvider,
+                  provider: discoveryWeb3.eth.currentProvider,
                   ensAddress: this.network.type.ens.registry
                 })
               : null;
@@ -476,35 +608,53 @@ export default {
             i < this.currentIdx + MAX_ADDRESSES;
             i++
           ) {
+            if (this.isComponentDestroyed || epoch !== this.loadEpoch) return;
             const account = await this.handlerWallet.getAccount(i);
             const address = account.getAddressString();
-            const name = ens
-              ? await ens.getName(address)
-              : {
-                  name: ''
-                };
-            const balance = this.isOfflineApp
-              ? '0'
-              : this.network.type.isEthVMSupported.supported
-              ? 'Loading..'
-              : await this.web3.eth.getBalance(address);
+            let name = { name: '' };
+            if (ens) {
+              try {
+                name = await ens.getName(address);
+              } catch (ensErr) {
+                name = { name: '' };
+              }
+            }
+            let balanceDisplay = '0';
+            if (!this.isOfflineApp) {
+              if (!discoveryWeb3) {
+                balanceDisplay = 'Unavailable';
+              } else if (this.network.type.isEthVMSupported.supported) {
+                balanceDisplay = 'Loading..';
+              } else {
+                try {
+                  const wei = await discoveryWeb3.eth.getBalance(address);
+                  balanceDisplay = fromWei(wei);
+                } catch (balErr) {
+                  balanceDisplay = 'Unavailable';
+                }
+              }
+            }
+            if (this.isComponentDestroyed || epoch !== this.loadEpoch) return;
             const nickname = this.getNickname(address);
             accountsArray.push({
               address: address,
               account: account,
               idx: i,
-              balance: balance !== 'Loading..' ? fromWei(balance) : balance,
-              ensName: name.name ? name.name : '',
+              balance: balanceDisplay,
+              ensName: name && name.name ? name.name : '',
               nickname: nickname
             });
           }
+          if (epoch !== this.loadEpoch) return;
           this.currentIdx += MAX_ADDRESSES;
           this.addressPage += 1;
           this.selectedAddress = accountsArray[0].address;
           this.accountAddress = accountsArray[0].address;
           this.accounts = accountsArray;
         } catch (e) {
-          Toast(e, {}, ERROR);
+          if (epoch === this.loadEpoch) {
+            Toast(e, {}, ERROR);
+          }
         }
       }
     },

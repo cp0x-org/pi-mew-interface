@@ -1,7 +1,7 @@
-import DappRoutes from '@/dapps/routes-dapps.js';
-import { swapProps, swapRouterGuard } from './helpers';
 import { ROUTES_WALLET } from '../configs/configRoutes';
-import StakeRoute from '@/core/router/routes-staking.js';
+import store from '@/core/store';
+import { supportsOfflineTxSigning } from '@/core/helpers/walletCapabilities';
+
 export default {
   path: '/wallet',
   component: () => import('@/views/TheWalletView'),
@@ -13,9 +13,8 @@ export default {
       component: () => import('@/views/layouts-wallet/TheDashboardLayout'),
       meta: {
         noAuth: false,
-        title: 'Crypto Portfolio Manager | MyEtherWallet',
-        description:
-          'Manage your crypto portfolio with MyEtherWallet. View all your crypto assets in one easy to use portfolio manager.'
+        title: 'Portfolio | MEW by cp0x',
+        description: 'View balances and manage your Ethereum wallet directly.'
       }
     },
     {
@@ -24,9 +23,8 @@ export default {
       component: () => import('@/views/layouts-wallet/TheDashboardLayout'),
       meta: {
         noAuth: false,
-        title: 'Crypto Portfolio Manager | MyEtherWallet',
-        description:
-          'Manage your crypto portfolio with MyEtherWallet. View all your crypto assets in one easy to use portfolio manager.'
+        title: 'Portfolio | MEW by cp0x',
+        description: 'View balances and manage your Ethereum wallet directly.'
       }
     },
     {
@@ -35,9 +33,8 @@ export default {
       component: () => import('@/modules/settings/ModuleSettings'),
       meta: {
         noAuth: false,
-        title: 'Modify Your Settings | MyEtherWallet',
-        description:
-          'Manage your settings on MyEtherWallet. We heard you like dark mode crypto apps.'
+        title: 'Settings | MEW by cp0x',
+        description: 'Manage wallet settings and address book locally.'
       }
     },
     {
@@ -45,7 +42,8 @@ export default {
       name: ROUTES_WALLET.PRINT.NAME,
       component: () => import('@/modules/balance/ModulePaperWallet'),
       meta: {
-        noAuth: false
+        noAuth: false,
+        title: 'Paper Wallet | MEW by cp0x'
       }
     },
     {
@@ -56,69 +54,38 @@ export default {
       props: true,
       meta: {
         noAuth: false,
-        title: 'Send And Receive Crypto | MyEtherWallet',
-        description:
-          'Send and receive crypto to your self custody wallet using MyEtherWallet. Open sourced, safe and secure EVM wallet.'
+        title: 'Send Transaction | MEW by cp0x',
+        description: 'Send ETH and ERC-20 tokens directly through your RPC.'
       }
     },
     {
-      path: ROUTES_WALLET.NFT_MANAGER.PATH,
-      name: ROUTES_WALLET.NFT_MANAGER.NAME,
-      component: () => import('@/views/layouts-wallet/TheNFTManagerLayout'),
-      children: [
-        {
-          path: ROUTES_WALLET.NFT_MANAGER_SEND.PATH,
-          name: ROUTES_WALLET.NFT_MANAGER_SEND.NAME,
-          component: () =>
-            import('@/modules/nft-manager/components/NftManagerSend'),
-          meta: {
-            noAuth: false,
-            title: 'Send Your NFTs on MyEtherWallet',
-            description:
-              "Send your NFTs easily on MyEtherWallet. From Bored Apes to Doodles and everything in between, we've got you."
-          }
+      path: ROUTES_WALLET.SEND_TX_OFFLINE.PATH,
+      name: ROUTES_WALLET.SEND_TX_OFFLINE.NAME,
+      component: () =>
+        import('@/views/layouts-wallet/TheSendTransactionOfflineLayout'),
+      props: true,
+      beforeEnter: (to, from, next) => {
+        const walletState = store.state.wallet || {};
+        // Preserve deep links through the global beforeResolve auth guard
+        // when no wallet is connected yet; enforce sign-only capability once
+        // an active wallet session exists.
+        if (!walletState.address) {
+          next();
+          return;
         }
-      ],
+        if (
+          walletState.isOfflineApp ||
+          supportsOfflineTxSigning(walletState.identifier)
+        ) {
+          next();
+        } else {
+          next({ name: ROUTES_WALLET.DASHBOARD.NAME });
+        }
+      },
       meta: {
         noAuth: false,
-        title: 'Manage Your NFTs | View Your NFTs',
-        description:
-          'View and send your NFTs on MyEtherWallet. See all your NFTs on multiple chains.'
-      }
-    },
-    {
-      path: ROUTES_WALLET.SWAP.PATH,
-      name: ROUTES_WALLET.SWAP.NAME,
-      component: () => import('@/views/layouts-wallet/TheSwapLayout'),
-      props: swapProps,
-      beforeEnter: swapRouterGuard,
-      meta: {
-        noAuth: false,
-        title: 'Swap and Trade Crypto | Easy Crypto Trading',
-        description:
-          'Swap crypto across chains. Trade crypto securely without using a centralized exchange.'
-      }
-    },
-    {
-      path: ROUTES_WALLET.STAKE.PATH,
-      children: StakeRoute,
-      component: () => import('@/views/layouts-wallet/TheDappCenterLayout.vue'),
-      meta: {
-        noAuth: false,
-        title: 'Stake on MyEtherWallet | Staking',
-        description:
-          'Earn rewards on your Ethereum with Staking. Help secure the Ethereum network and earn crypto.'
-      }
-    },
-    {
-      path: ROUTES_WALLET.DAPPS.PATH,
-      component: () => import('@/views/layouts-wallet/TheDappCenterLayout.vue'),
-      children: DappRoutes,
-      meta: {
-        noAuth: false,
-        title: 'Access DApps on MyEtherWallet | Web3 DApps',
-        description:
-          'Engage with the featured web3 DApps on MyEtherWallet. Find the next cool crypto project.'
+        title: 'Send Offline | MEW by cp0x',
+        description: 'Sign raw Ethereum transactions offline.'
       }
     },
     {
@@ -127,9 +94,8 @@ export default {
       component: () => import('@/views/layouts-wallet/TheDeployContractLayout'),
       meta: {
         noAuth: false,
-        title: 'Deploy Ethereum Contract On MyEtherWallet | MEW',
-        description:
-          'Deploy a smart contract to the Ethereum mainnet using MyEtherWallet. Trusted by Ethereum developers since 2015. '
+        title: 'Deploy Contract | MEW by cp0x',
+        description: 'Deploy a smart contract directly through your RPC.'
       }
     },
     {
@@ -139,9 +105,8 @@ export default {
         import('@/views/layouts-wallet/TheInteractContractLayout'),
       meta: {
         noAuth: false,
-        title: 'Interact With Ethereum Contracts On MyEtherWallet | MEW',
-        description:
-          'MyEtherWallet empowers users to interact with Ethereum contracts directly. Collect airdrops, mint tokens and more.'
+        title: 'Interact with Contract | MEW by cp0x',
+        description: 'Read and write to Ethereum smart contracts via ABI.'
       }
     },
     {
@@ -150,9 +115,8 @@ export default {
       component: () => import('@/views/layouts-wallet/TheSignMessageLayout'),
       meta: {
         noAuth: false,
-        title: 'Use Your Wallet To Sign a Message | MyEtherWallet',
-        description:
-          'Sign a message with your crypto wallet. Use MyEtherWallet to easily verify ownership of your wallet.'
+        title: 'Sign Message | MEW by cp0x',
+        description: 'Sign an Ethereum message locally with your wallet.'
       }
     },
     {
@@ -161,9 +125,8 @@ export default {
       component: () => import('@/views/layouts-wallet/TheVerifyMessageLayout'),
       meta: {
         noAuth: false,
-        title: 'Verify A Signed Message With a Crypto Wallet | MyEtherWallet',
-        description:
-          'Confirm a signed message with your crypto wallet. Access this feature using MyEtherWallet.'
+        title: 'Verify Message | MEW by cp0x',
+        description: 'Verify an Ethereum message signature locally.'
       }
     }
   ]

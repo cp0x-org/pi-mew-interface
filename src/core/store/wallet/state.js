@@ -13,6 +13,8 @@ const state = {
   ensDomains: null,
   tokens: [],
   loadingWalletInfo: true,
+  balanceStatus: 'loading',
+  balanceError: '',
   swapRates: []
 };
 

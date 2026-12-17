@@ -1,8 +1,8 @@
 import { BSC } from '../types';
 export default {
   type: BSC,
-  service: 'myetherwallet.com-ws',
-  url: 'wss://nodes.mewapi.io/ws/bsc',
+  service: 'publicnode.com',
+  url: 'https://bsc-rpc.publicnode.com',
   port: 443,
   auth: false,
   username: '',

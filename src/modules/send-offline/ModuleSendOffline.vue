@@ -7,6 +7,14 @@
       :has-indicator="true"
     >
       <template #moduleBody>
+        <mew-alert
+          v-if="!canSignOffline"
+          theme="error"
+          hide-close-icon
+          class="mb-4"
+          title="Offline signing unavailable for this wallet"
+          description="Browser extensions and mobile connectors broadcast transactions immediately instead of returning raw signed bytes. Use a hardware wallet, Keystore, Mnemonic, or Private Key for offline signing."
+        />
         <!--
       =====================================================================================
         Tokens / Amount to Swap / Token Balance
@@ -184,6 +192,7 @@ import sanitizeHex from '@/core/helpers/sanitizeHex';
 import { ERROR, SUCCESS, Toast } from '../toast/handler/handlerToast';
 // import { toBNSafe } from '@/core/helpers/numberFormatHelper';
 import { toBase } from '@/core/helpers/unit';
+import { supportsOfflineTxSigning } from '@/core/helpers/walletCapabilities';
 export default {
   components: {
     ModuleAddressBook: () => import('@/modules/address-book/ModuleAddressBook')
@@ -214,8 +223,16 @@ export default {
     };
   },
   computed: {
-    ...mapState('wallet', ['address', 'instance']),
+    ...mapState('wallet', [
+      'address',
+      'instance',
+      'identifier',
+      'isOfflineApp'
+    ]),
     ...mapGetters('global', ['network']),
+    canSignOffline() {
+      return this.isOfflineApp || supportsOfflineTxSigning(this.identifier);
+    },
     networkToken() {
       return {
         symbol: this.network.type.currencyName,
@@ -224,6 +241,7 @@ export default {
     },
     isDisabledNextBtn() {
       return (
+        !this.canSignOffline ||
         this.nonceErrors !== '' ||
         this.dataErrors !== '' ||
         this.gasLimitErrors !== '' ||
@@ -341,7 +359,7 @@ export default {
       });
     },
     generateData() {
-      const web3 = new Web3(this.network.url);
+      const web3 = new Web3();
       const jsonInterface = [
         {
           constant: false,
@@ -416,6 +434,14 @@ export default {
       if (files[0]) reader.readAsBinaryString(files[0]);
     },
     async generateTx() {
+      if (!this.canSignOffline) {
+        Toast(
+          'Offline transaction signing is only available for hardware and software wallets.',
+          {},
+          ERROR
+        );
+        return;
+      }
       const symbol = this.network.type.currencyName;
       const isToken = this.selectedCurrency.symbol !== symbol;
       const amtWei = toBase(this.amount, 18);

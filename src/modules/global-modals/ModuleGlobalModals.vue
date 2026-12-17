@@ -12,7 +12,6 @@
         <hardware-password-modal
           v-if="openHardwarePassword"
           @password="setPassword"
-          @setTerms="setTerms"
         />
       </template>
     </app-modal>
@@ -46,7 +45,6 @@ export default {
       openHardwarePassword: false,
       openError: false,
       password: '',
-      acceptTerms: false,
       errors: {}
     };
   },
@@ -61,9 +59,6 @@ export default {
       return `Access your ${walletName}`;
     },
     enableButton() {
-      if (this.openHardwarePassword) {
-        return this.acceptTerms && this.password !== '';
-      }
       return this.password !== '';
     }
   },
@@ -91,7 +86,6 @@ export default {
       this.openHardwarePassword = false;
       this.openError = false;
       this.password = '';
-      this.acceptTerms = false;
     },
     submit() {
       this.callback(this.password);
@@ -99,9 +93,6 @@ export default {
     },
     setPassword(e) {
       this.password = e;
-    },
-    setTerms(e) {
-      this.acceptTerms = e;
     },
     send(bool) {
       this.callback(bool);

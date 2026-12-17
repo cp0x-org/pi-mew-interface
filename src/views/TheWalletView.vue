@@ -2,57 +2,20 @@
   <div class="wallet-main">
     <the-wallet-side-menu />
     <v-main>
-      <v-container class="pa-2 pa-md-3 mb-14" fluid>
-        <the-wallet-header />
-        <module-confirmation v-if="address" />
-        <router-view />
-      </v-container>
+      <div class="cp0x-wallet-layout">
+        <v-container class="pa-2 pa-md-3 flex-grow-1" fluid>
+          <the-wallet-header />
+          <module-confirmation v-if="address" />
+          <router-view />
+        </v-container>
+        <the-wallet-footer :is-offline-app="isOfflineApp" />
+      </div>
     </v-main>
-    <the-wallet-footer :is-offline-app="isOfflineApp" />
     <module-paper-wallet
       :open="showPaperWallet"
       :close="closePaperWallet"
-      :is-offline-app="isOfflineApp"
       @close="closePaperWallet"
     />
-    <v-dialog
-      :value="showSurvey"
-      class="pk-survey"
-      max-width="320"
-      :content-class="
-        $vuetify.breakpoint.smAndUp
-          ? 'position-right survey-dialog ma-0'
-          : 'survey-dialog ma-0'
-      "
-      persistent
-      no-click-animation
-      hide-overlay
-      :retain-focus="false"
-    >
-      <div class="inner-container pa-5">
-        <div class="d-flex justify-end">
-          <v-icon
-            size="x-large"
-            color="grey cursor--pointer"
-            @click="closeSurveyModal"
-          >
-            mdi-close
-          </v-icon>
-        </div>
-        <div class="text-center font-weight-bold font-size--16px pt-2">
-          Want to make MEW even better?
-        </div>
-        <div class="px-4 py-2">
-          Please take a quick survey about your experience. We appreciate you!
-        </div>
-        <mew-button
-          title="Click Here"
-          :has-full-width="true"
-          btn-link="https://tally.so/r/nGMpdL"
-          @click.native="openSurvey"
-        />
-      </div>
-    </v-dialog>
   </div>
 </template>
 
@@ -60,7 +23,6 @@
 import { mapGetters, mapState, mapActions } from 'vuex';
 import { toBN } from 'web3-utils';
 import { debounce } from 'lodash';
-import moment from 'moment';
 
 import handlerWallet from '@/core/mixins/handlerWallet.mixin';
 import nodeList from '@/utils/networks';
@@ -94,9 +56,10 @@ export default {
   mixins: [handlerWallet, handlerAnalytics],
   data() {
     return {
-      tempClose: false,
       showPaperWallet: false,
-      manualBlockSubscription: null
+      manualBlockSubscription: null,
+      blockHeaderSub: null,
+      rpcEpoch: 0
     };
   },
   computed: {
@@ -118,39 +81,46 @@ export default {
       'selectedEIP6963Provider',
       'selectedEIP6963Info'
     ]),
-    ...mapState('survey', ['userSurveyShown', 'userSurveyShownCounter']),
     ...mapGetters('global', [
       'network',
       'gasPrice',
-      'isEIP1559SupportedNetwork'
+      'isEIP1559SupportedNetwork',
+      'hasValidGasQuote'
     ]),
-    ...mapGetters('wallet', ['balanceInWei']),
-    showSurvey() {
-      if (this.isOfflineApp) return false;
-      const userClosed = !this.tempClose;
-      const userAnswered = !this.userSurveyShown;
-      const shownTwice = this.userSurveyShownCounter > 2;
-
-      return userClosed && userAnswered && !shownTwice && this.withinDate;
-    },
-    withinDate() {
-      const startDate = new Date('08/18/2025');
-      const endDate = new Date('09/02/2025');
-      return moment(new Date()).isBetween(startDate, endDate);
-    }
+    ...mapGetters('wallet', ['balanceInWei'])
   },
   watch: {
     address(newVal) {
       if (!newVal) {
         this.$router.push({ name: ROUTES_HOME.ACCESS_WALLET.NAME });
       } else {
+        const prov = this.web3 && this.web3.currentProvider;
+        if (prov && !prov.isBlocked) {
+          this.setup();
+          this.setTokensAndBalance();
+        }
+      }
+    },
+    web3(newVal, oldVal) {
+      if (oldVal && oldVal !== newVal) {
+        this.teardownSubscriptions(oldVal);
+      }
+      const prov = newVal && newVal.currentProvider;
+      if (
+        this.online &&
+        !this.isOfflineApp &&
+        this.address &&
+        newVal &&
+        prov &&
+        !prov.isBlocked
+      ) {
         this.setup();
         this.setTokensAndBalance();
       }
     },
     network(newVal, oldVal) {
       if (this.online && !this.isOfflineApp) {
-        this.web3.eth.clearSubscriptions();
+        this.teardownSubscriptions(this.web3);
         this.setup();
         if (
           (this.identifier === WALLET_TYPES.WALLET_CONNECT ||
@@ -189,11 +159,8 @@ export default {
     }
   },
   mounted() {
-    if (this.showSurvey) {
-      this.shownUserSurveyCounter();
-      this.trackSurvey('Shown');
-    }
     this.$vuetify.theme.dark = this.darkMode;
+    EventBus.$on('rpcConfigChanged', this.handleRpcConfigChanged);
     EventBus.$on('openPaperWallet', () => {
       this.showPaperWallet = true;
       this.$router.push({
@@ -237,8 +204,8 @@ export default {
   },
   beforeDestroy() {
     EventBus.$off('openPaperWallet');
-    if (this.online && !this.isOfflineApp) this.web3.eth.clearSubscriptions();
-    clearInterval(this.manualBlockSubscription);
+    EventBus.$off('rpcConfigChanged', this.handleRpcConfigChanged);
+    this.teardownSubscriptions(this.web3);
   },
   methods: {
     ...mapActions('wallet', [
@@ -254,14 +221,40 @@ export default {
       'setValidNetwork'
     ]),
     ...mapActions('external', ['setTokenAndEthBalance', 'setNetworkTokens']),
-    ...mapActions('survey', ['setUserSurvey', 'shownUserSurveyCounter']),
-    closeSurveyModal() {
-      this.tempClose = true;
-      this.trackSurvey('Closed');
+    teardownSubscriptions(web3Inst) {
+      this.rpcEpoch += 1;
+      if (this.manualBlockSubscription) {
+        clearInterval(this.manualBlockSubscription);
+        this.manualBlockSubscription = null;
+      }
+      if (this.blockHeaderSub) {
+        try {
+          if (typeof this.blockHeaderSub.unsubscribe === 'function') {
+            this.blockHeaderSub.unsubscribe();
+          }
+        } catch (e) {
+          // ignore cleanup failures
+        }
+        this.blockHeaderSub = null;
+      }
+      if (web3Inst && web3Inst.eth) {
+        try {
+          web3Inst.eth.clearSubscriptions();
+        } catch (e) {
+          // ignore cleanup failures
+        }
+      }
     },
-    openSurvey() {
-      this.setUserSurvey();
-      this.trackSurvey('Answered');
+    handleRpcConfigChanged() {
+      // The web3 watcher is the single refresh owner when a replacement
+      // verified provider commits; only refresh here if web3 did not change
+      // (for example, an explicit manual refresh event on an already-active provider).
+      const prov = this.web3 && this.web3.currentProvider;
+      if (this.online && !this.isOfflineApp && prov && !prov.isBlocked) {
+        if (!this.blockHeaderSub && !this.manualBlockSubscription) {
+          this.setup();
+        }
+      }
     },
     /**
      * set showPaperWallet to false
@@ -272,7 +265,7 @@ export default {
       this.showPaperWallet = false;
     },
     setup() {
-      clearInterval(this.manualBlockSubscription);
+      this.teardownSubscriptions(this.web3);
       this.processNetworkTokens();
       this.subscribeToBlockNumber();
     },
@@ -306,44 +299,86 @@ export default {
       } else {
         this.setBaseFeePerGas(toBN('0'));
       }
-      this.updateGasPrice();
+      this.updateGasPrice().catch(() => {});
+    },
+    pollLatestBlock(epoch, activeWeb3) {
+      if (
+        epoch !== this.rpcEpoch ||
+        !activeWeb3 ||
+        activeWeb3 !== this.web3 ||
+        !activeWeb3.eth
+      ) {
+        return;
+      }
+      if (activeWeb3.currentProvider && activeWeb3.currentProvider.isBlocked) {
+        return;
+      }
+      activeWeb3.eth
+        .getBlockNumber()
+        .then(bNumber => {
+          if (epoch !== this.rpcEpoch || activeWeb3 !== this.web3) return;
+          this.setBlockNumber(bNumber);
+          return activeWeb3.eth
+            .getBlock(bNumber)
+            .then(block => {
+              if (epoch !== this.rpcEpoch || activeWeb3 !== this.web3) return;
+              if (block) {
+                this.checkAndSetBaseFee(block.baseFeePerGas);
+              }
+            })
+            .catch(() => {});
+        })
+        .catch(() => {});
     },
     subscribeToBlockNumber: debounce(function () {
-      this.web3.eth.getBlockNumber().then(bNumber => {
-        this.setBlockNumber(bNumber);
-        this.web3.eth.getBlock(bNumber).then(block => {
-          if (block) {
-            this.checkAndSetBaseFee(block.baseFeePerGas);
-          }
-          this.web3.eth
-            .subscribe('newBlockHeaders')
-            .on('data', res => {
-              if (this.isEIP1559SupportedNetwork && res.baseFeePerGas) {
-                this.checkAndSetBaseFee(toBN(res.baseFeePerGas));
-              }
-              this.setBlockNumber(res.number);
-            })
-            .on('error', err => {
-              const message = err.message ? err.message : err;
-              if (
-                message ===
-                  'The method eth_subscribe does not exist/is not available' ||
-                (message.includes('but is disabled for Https') &&
-                  message.includes('eth_subscribe found for the url'))
-              ) {
-                return this.manualBlockSub();
-              }
+      const activeWeb3 = this.web3;
+      if (
+        !activeWeb3 ||
+        !activeWeb3.eth ||
+        (activeWeb3.currentProvider && activeWeb3.currentProvider.isBlocked)
+      ) {
+        return;
+      }
+      const epoch = this.rpcEpoch;
+      const supportsSub =
+        activeWeb3.currentProvider &&
+        typeof activeWeb3.currentProvider.supportsSubscriptions === 'function'
+          ? activeWeb3.currentProvider.supportsSubscriptions()
+          : true;
 
-              Toast(
-                err && message === 'Load failed'
-                  ? 'eth_subscribe is not supported. Please make sure your provider supports eth_subscribe'
-                  : 'Network Subscription Error: Please wait a few seconds before continuing.',
-                {},
-                ERROR
-              );
-            });
+      if (!supportsSub) {
+        this.manualBlockSub(epoch, activeWeb3);
+        this.pollLatestBlock(epoch, activeWeb3);
+        return;
+      }
+
+      this.pollLatestBlock(epoch, activeWeb3);
+      const sub = activeWeb3.eth
+        .subscribe('newBlockHeaders')
+        .on('data', res => {
+          if (epoch !== this.rpcEpoch || activeWeb3 !== this.web3) return;
+          if (res && res.baseFeePerGas) {
+            this.checkAndSetBaseFee(toBN(res.baseFeePerGas));
+          } else if (!this.hasValidGasQuote) {
+            this.updateGasPrice().catch(() => {});
+          }
+          if (res && res.number !== undefined) {
+            this.setBlockNumber(res.number);
+          }
+        })
+        .on('error', () => {
+          if (epoch !== this.rpcEpoch || activeWeb3 !== this.web3) return;
+          if (this.blockHeaderSub === sub) {
+            this.blockHeaderSub = null;
+          }
+          try {
+            if (typeof sub.unsubscribe === 'function') sub.unsubscribe();
+          } catch (e) {
+            // ignore cleanup errors
+          }
+          this.manualBlockSub(epoch, activeWeb3);
         });
-      });
+      this.blockHeaderSub = sub;
     }, 500),
     /**
      * Checks Metamask chainID on load, switches current network if it doesn't match
@@ -359,17 +394,20 @@ export default {
      * sets an interval that will query the block number
      * functioning similarly to eth_subscribe newHeads
      */
-    manualBlockSub() {
-      const _this = this;
+    manualBlockSub(epoch, activeWeb3) {
+      if (this.manualBlockSubscription) {
+        clearInterval(this.manualBlockSubscription);
+        this.manualBlockSubscription = null;
+      }
+      const targetEpoch = epoch !== undefined ? epoch : this.rpcEpoch;
+      const targetWeb3 = activeWeb3 || this.web3;
       this.manualBlockSubscription = setInterval(() => {
-        _this.web3.eth.getBlockNumber().then(bNumber => {
-          _this.setBlockNumber(bNumber);
-          _this.web3.eth.getBlock(bNumber).then(block => {
-            if (block) {
-              _this.checkAndSetBaseFee(block.baseFeePerGas);
-            }
-          });
-        });
+        if (targetEpoch !== this.rpcEpoch || targetWeb3 !== this.web3) {
+          clearInterval(this.manualBlockSubscription);
+          this.manualBlockSubscription = null;
+          return;
+        }
+        this.pollLatestBlock(targetEpoch, targetWeb3);
       }, INTERVAL);
     },
     async findAndSetNetwork() {
@@ -446,6 +484,23 @@ export default {
 
 .wallet-main {
   background-color: var(--v-bgWallet-base);
-  height: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+
+  ::v-deep .v-main {
+    flex: 1 1 auto;
+  }
+
+  ::v-deep .v-main__wrap {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.cp0x-wallet-layout {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
 }
 </style>

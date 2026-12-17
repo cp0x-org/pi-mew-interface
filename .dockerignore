@@ -1,12 +1,15 @@
 .git
 .gitignore
 node_modules
-LICENSE
-VERSION
-README.md
-Changelog.md
-Makefile
-docker-compose.yml
-docs
 dist
 release
+tests
+tests_output
+*.log
+
+# Local runtime config and env files may contain private RPC keys
+public/config.json
+.env
+.env.local
+.env.*.local
+.env-v7

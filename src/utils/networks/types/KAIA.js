@@ -24,5 +24,5 @@ export default {
   gasPriceMultiplier: 1,
   canBuy: false,
   coingeckoID: 'kaia',
-  balanceApi: 'https://partners.mewapi.io/balances/kaia/'
+  balanceApi: ''
 };

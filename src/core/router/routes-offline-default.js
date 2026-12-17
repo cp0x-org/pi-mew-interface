@@ -11,7 +11,17 @@ export default {
       name: ROUTES_HOME.HOME.NAME,
       component: () => import('@/views/layouts-default/TheAccessWalletLayout'),
       meta: {
-        noAuth: true
+        noAuth: true,
+        title: 'Offline Access Wallet | MEW by cp0x'
+      }
+    },
+    {
+      path: ROUTES_HOME.HELP.PATH,
+      name: ROUTES_HOME.HELP.NAME,
+      component: () => import('@/views/layouts-default/TheHelpLayout'),
+      meta: {
+        noAuth: true,
+        title: 'Help & Offline Guide | MEW by cp0x'
       }
     },
     {
@@ -20,7 +30,8 @@ export default {
       component: () => import('@/views/layouts-default/TheAccessWalletLayout'),
       props: accessWalletProps,
       meta: {
-        noAuth: true
+        noAuth: true,
+        title: 'Offline Access Wallet | MEW by cp0x'
       },
       beforeEnter: accessRouteGuard
     },
@@ -29,9 +40,9 @@ export default {
       component: () => import('@/views/layouts-default/TheCreateWalletLayout'),
       meta: {
         noAuth: true,
-        title: 'Create A Crypto Wallet | Mobile and Browser Crypto Wallets',
+        title: 'Create Offline Wallet | MEW by cp0x',
         description:
-          'Create a secure self custody crypto wallet using MyEtherWallet. Choose from our mobile app or browser extension wallet.'
+          'Generate an Ethereum Keystore file or Mnemonic phrase offline.'
       },
       children: [
         {
@@ -41,9 +52,7 @@ export default {
             import('@/modules/create-wallet/components/CreateWalletButtons'),
           meta: {
             noAuth: true,
-            title: 'Create A Crypto Wallet | Mobile and Browser Crypto Wallets',
-            description:
-              'Create a secure self custody crypto wallet using MyEtherWallet. Choose from our mobile app or browser extension wallet.'
+            title: 'Create Offline Wallet | MEW by cp0x'
           }
         },
         {
@@ -55,9 +64,7 @@ export default {
             ),
           meta: {
             noAuth: true,
-            title: 'Create A Crypto Wallet | Mobile and Browser Crypto Wallets',
-            description:
-              'Create a secure self custody crypto wallet using MyEtherWallet. Choose from our mobile app or browser extension wallet.'
+            title: 'Create Offline Wallet | MEW by cp0x'
           }
         },
         {
@@ -69,9 +76,7 @@ export default {
             ),
           meta: {
             noAuth: true,
-            title: 'Create A Crypto Wallet | Mobile and Browser Crypto Wallets',
-            description:
-              'Create a secure self custody crypto wallet using MyEtherWallet. Choose from our mobile app or browser extension wallet.'
+            title: 'Create Mnemonic Wallet | MEW by cp0x'
           }
         },
         {
@@ -83,9 +88,7 @@ export default {
             ),
           meta: {
             noAuth: true,
-            title: 'Create A Crypto Wallet | Mobile and Browser Crypto Wallets',
-            description:
-              'Create a secure self custody crypto wallet using MyEtherWallet. Choose from our mobile app or browser extension wallet.'
+            title: 'Create Keystore Wallet | MEW by cp0x'
           }
         }
       ]

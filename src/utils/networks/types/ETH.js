@@ -5,9 +5,9 @@ export default {
   name: 'ETH',
   name_long: 'Ethereum',
   homePage: 'https://ethereum.org',
-  blockExplorer: 'ethVM',
-  blockExplorerTX: 'https://ethvm.com/tx/[[txHash]]',
-  blockExplorerAddr: 'https://ethvm.com/address/[[address]]',
+  blockExplorer: 'Etherscan',
+  blockExplorerTX: 'https://etherscan.io/tx/[[txHash]]',
+  blockExplorerAddr: 'https://etherscan.io/address/[[address]]',
   chainID: 1,
   tokens: import('@/_generated/tokens/tokens-eth.json').then(
     module => module.default
@@ -27,15 +27,15 @@ export default {
   icon: eth,
   currencyName: 'ETH',
   isEthVMSupported: {
-    supported: true,
-    url: 'http://api.ethvm.com/',
-    blockExplorerTX: 'https://ethvm.com/tx/[[txHash]]',
-    blockExplorerAddr: 'https://ethvm.com/address/[[address]]',
+    supported: false,
+    url: null,
+    blockExplorerTX: '',
+    blockExplorerAddr: '',
     websocket: null
   },
   gasPriceMultiplier: 1,
-  canBuy: true,
+  canBuy: false,
   coingeckoID: 'ethereum',
-  balanceApi: 'https://tokenbalance.mewapi.io/eth?address=',
+  balanceApi: '',
   ensEnkryptType: 'ETH'
 };

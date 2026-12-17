@@ -43,7 +43,6 @@ module.exports = {
       .waitForElementVisible(css, '.PrivateKeyInput')
       .click(css, '.PrivateKeyInput')
       .sendKeys(css, '.v-text-field__slot > input', privKey)
-      .click(css, '.PrivateKeyTerms > div')
       .click(css, '.PrivateKeyAccess')
       .assert.urlContains('dashboard');
 

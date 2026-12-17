@@ -59,32 +59,6 @@
         <v-col cols="12" class="pa-2 pt-4 pa-md-3 d-none d-md-block">
           <module-network />
         </v-col>
-        <!-- <v-col
-          cols="12"
-          class="pa-2 pa-md-3 d-flex align-center justify-center flex-column"
-        >
-          <div class="coinzilla" data-zone="C-4136467cdba0bdc8324"></div>
-          <div class="paid-ad">Paid Advertisement</div>
-        </v-col> -->
-        <!-- <v-col
-          v-if="isEthNetwork && !isOfflineApp"
-          cols="12"
-          class="pa-2 pt-4 pa-md-3 d-none d-md-block"
-        >
-          <nft-dashboard />
-        </v-col> -->
-        <v-col
-          v-if="showUndeadsAdd"
-          cols="12"
-          class="pa-2 pa-md-3 d-flex align-center justify-center flex-column"
-        >
-          <a href="https://undeads.com/staking" target="_blank">
-            <img
-              src="@/assets/images/ad/undeads-ad.png"
-              alt="Undeads Staking"
-            />
-          </a>
-        </v-col>
         <v-col
           v-for="n in totalRightColItems"
           v-show="totalRightColItems >= 1"
@@ -105,24 +79,6 @@
       <div class="d-none d-md-block mb-2">
         <module-network />
       </div>
-      <v-col
-        v-if="showUndeadsAdd"
-        cols="12"
-        class="d-flex align-center justify-center flex-column pa-2 pb-4 pa-md-3 pb-md-5"
-      >
-        <a href="https://undeads.com/staking" target="_blank">
-          <img src="@/assets/images/ad/undeads-ad.png" alt="Undeads Staking" />
-        </a>
-      </v-col>
-      <!-- <div
-        class="d-flex align-center justify-center flex-column pa-2 pb-4 pa-md-3 pb-md-5"
-      >
-        <div class="coinzilla" data-zone="C-4136467cdba0bdc8324"></div>
-        <div class="paid-ad">Paid Advertisement</div>
-      </div> -->
-      <!-- <div v-if="isEthNetwork && !isOfflineApp" class="d-none d-md-block mb-2">
-        <nft-dashboard />
-      </div> -->
       <draggable
         v-bind="dragOptions"
         v-model="draggableItems"
@@ -148,9 +104,7 @@
 </template>
 
 <script>
-import { mapGetters, mapState } from 'vuex';
 import draggable from 'vuedraggable';
-import moment from 'moment';
 
 import ModuleNetwork from '@/modules/network/ModuleNetwork';
 
@@ -158,8 +112,7 @@ export default {
   name: 'TheWrapperWallet',
   components: {
     ModuleNetwork,
-    draggable,
-    NftDashboard: () => import('@/views/components-wallet/NftDashboard')
+    draggable
   },
   props: {
     totalLeftColItems: {
@@ -185,8 +138,6 @@ export default {
     };
   },
   computed: {
-    ...mapGetters('global', ['isEthNetwork']),
-    ...mapState('wallet', ['isOfflineApp']),
     dragOptions() {
       return {
         animation: 200,
@@ -194,12 +145,6 @@ export default {
         disabled: false,
         ghostClass: 'ghost'
       };
-    },
-    showUndeadsAdd() {
-      const today = new Date();
-      const start = new Date('06-25-2024');
-      const end = new Date('07-25-2024');
-      return !this.isOfflineApp && moment(today).isBetween(start, end);
     }
   },
   watch: {

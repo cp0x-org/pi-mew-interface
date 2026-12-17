@@ -1,8 +1,8 @@
 import { ROOTSTOCKTESTNET } from '../types';
 export default {
   type: ROOTSTOCKTESTNET,
-  service: 'RSK Public Testnet Websocket',
-  url: 'wss://nodes.mewapi.io/ws/rsktest',
+  service: 'testnet.rsk.co',
+  url: 'https://public-node.testnet.rsk.co',
   auth: null,
   username: '',
   password: ''

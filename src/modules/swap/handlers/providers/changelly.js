@@ -1,4 +1,3 @@
-import axios from 'axios';
 import BigNumber from 'bignumber.js';
 import { v4 as uuidv4 } from 'uuid';
 import erc20Abi from '../abi/erc20';
@@ -76,15 +75,6 @@ const knowTickers = {
   }
 };
 
-const HOST_URL = 'https://partners.mewapi.io/changelly-v2';
-
-const headers = {
-  headers: {
-    'Accept-Language': 'en-US,en;q=0.9',
-    'Content-Type': 'application/json'
-  }
-};
-
 const CHANGELLY_METHODS = {
   validateAddress: 'validateAddress',
   getFixRate: 'getFixRate',
@@ -93,17 +83,8 @@ const CHANGELLY_METHODS = {
   getStatus: 'getStatus'
 };
 
-const changellyCallConstructor = (id, method, params) => {
-  return axios.post(
-    `${HOST_URL}`,
-    {
-      id: id,
-      jsonrpc: '2.0',
-      method: method,
-      params: params
-    },
-    headers
-  );
+const changellyCallConstructor = () => {
+  return Promise.reject(new Error('Swap providers are disabled in mew cp0x'));
 };
 
 class Changelly {
@@ -147,7 +128,7 @@ class Changelly {
           return {
             contract,
             decimals: d.blockchainPrecision,
-            img: `https://img.mewapi.io/?image=${d.image}`,
+            img: '',
             name: d.fullName,
             symbol: d.ticker.toUpperCase(),
             isEth: d.blockchain === knownChains[this.chain],

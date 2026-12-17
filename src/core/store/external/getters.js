@@ -89,11 +89,7 @@ const getCoinGeckoTokenById = state => cgid => {
       : cgToken
       ? cgToken.name
       : '',
-    img: networkCurrencyTokens
-      ? `https://img.mewapi.io/?image=${networkCurrencyTokens.image}`
-      : cgToken
-      ? `https://img.mewapi.io/?image=${cgToken.image}`
-      : '',
+    img: '',
     market_cap: networkCurrencyTokens
       ? networkCurrencyTokens.market_cap
       : cgToken

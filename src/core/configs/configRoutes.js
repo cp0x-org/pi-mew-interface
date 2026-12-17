@@ -19,6 +19,7 @@ const ROUTES_HOME = {
     PATH: 'keystore'
   },
   CONVERT_UNITS: { NAME: 'ConvertUnits', PATH: 'convert-units' },
+  HELP: { NAME: 'Help', PATH: 'help' },
   HOW_IT_WORKS: { NAME: 'HowItWorks', PATH: 'how-it-works' },
   JOBS: { NAME: 'Careers', PATH: 'careers' },
   PAGE_NOT_FOUND: { NAME: 'PageNotFound', PATH: '*' },

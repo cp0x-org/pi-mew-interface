@@ -9,27 +9,40 @@ import {
 import { toBN } from 'web3-utils';
 import getTokenInfo from '@/core/helpers/tokenInfo';
 import WALLET_TYPES from '@/modules/access-wallet/common/walletTypes';
+import {
+  resolveEffectiveRpc,
+  normalizeRpcUrl
+} from '@/core/helpers/runtimeConfig';
+
+const DEFAULT_BALANCE_TIMEOUT_MS = 20000;
+const CHAIN_CONFIRM_TIMEOUT_MS = 8000;
+let balanceRequestSeq = 0;
+let activeBalanceReq = null;
 import { fromBase } from '../../helpers/unit';
 
-const setCurrency = async function ({ commit }, val) {
-  fetch('https://mainnet.mewwallet.dev/v2/prices/exchange-rates')
-    .then(res => res.json())
-    .then(rates => {
-      const currentRate = rates
-        ? rates.find(rate => rate.fiat_currency === val)
-        : {};
-      commit('SET_CURRENCY_RATE', {
-        data: currentRate,
-        timestamp: Date.now()
-      });
-    })
-    .catch(e => {
-      commit('SET_CURRENCY_RATE', {
-        data: {},
-        timestamp: Date.now()
-      });
-      Toast(e.message, {}, ERROR);
-    });
+const parseProviderChainId = val => {
+  if (typeof val === 'number') {
+    return Number.isSafeInteger(val) && val >= 0 ? val : null;
+  }
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (/^0x[0-9a-fA-F]+$/.test(trimmed)) {
+      const parsed = Number.parseInt(trimmed, 16);
+      return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+    }
+    if (/^\d+$/.test(trimmed)) {
+      const parsed = Number(trimmed);
+      return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+    }
+  }
+  return null;
+};
+
+const setCurrency = async function ({ commit }) {
+  commit('SET_CURRENCY_RATE', {
+    data: {},
+    timestamp: Date.now()
+  });
 };
 const setLastPath = function ({ commit }, val) {
   commit('SET_LAST_PATH', val);
@@ -44,14 +57,11 @@ const setCoinGeckoNetworkIds = function ({ commit }, params) {
 const setNetworkTokens = function ({ commit }, params) {
   commit('SET_NETWORK_TOKENS', params);
 };
-const setTokenAndEthBalance = function ({
-  rootGetters,
-  getters,
-  dispatch,
-  commit,
-  rootState
-}) {
-  commit('wallet/SET_LOADING_WALLET_INFO', true, { root: true });
+const setTokenAndEthBalance = function (
+  { rootGetters, getters, dispatch, commit, rootState },
+  payload
+) {
+  const force = Boolean(payload && payload.force);
   const network = rootGetters['global/network'];
   const isTokenBalanceApiSupported = network.type.balanceApi !== '';
   const address = rootState.wallet.address;
@@ -66,60 +76,318 @@ const setTokenAndEthBalance = function ({
     return n;
   };
 
-  const _getBalance = () => {
-    rootState.wallet.web3.eth.getBalance(address).then(res => {
-      const token = getters.contractToToken(MAIN_TOKEN_ADDRESS);
-      const usdBalance = new BigNumber(fromBase(res, token.decimals))
-        .times(token.price)
-        .toString();
-      dispatch(
-        'wallet/setTokens',
-        [
-          Object.assign(
-            {
-              balance: res,
-              balancef: _formatBalance(res, token.decimals).value,
-              usdBalance: usdBalance,
-              usdBalancef: formatFiatValue(usdBalance).value
-            },
-            token
-          )
-        ],
-        { root: true }
-      )
-        .then(() =>
-          dispatch('wallet/setAccountBalance', toBN(res), { root: true })
-        )
-        .then(() => {
-          // dispatch can't be blank
-          dispatch('custom/updateCustomTokenBalances', false, { root: true });
-          commit('wallet/SET_LOADING_WALLET_INFO', false, { root: true });
-        });
+  const reqAddress = address;
+  const reqChainId = network.type.chainID;
+  const reqWeb3 = rootState.wallet.web3;
+  const currentProvider =
+    (reqWeb3 && reqWeb3.eth && reqWeb3.eth.currentProvider) ||
+    (reqWeb3 && reqWeb3.currentProvider) ||
+    null;
+  const providerBudgetMs =
+    currentProvider && typeof currentProvider.getMaxReadTimeoutMs === 'function'
+      ? currentProvider.getMaxReadTimeoutMs() + 5000
+      : DEFAULT_BALANCE_TIMEOUT_MS;
+  const timeoutMs =
+    payload && typeof payload.timeoutMs === 'number' && payload.timeoutMs > 0
+      ? payload.timeoutMs
+      : providerBudgetMs;
+  const balanceKey = `${reqAddress || ''}:${reqChainId}`;
+
+  if (
+    !isTokenBalanceApiSupported &&
+    !force &&
+    activeBalanceReq &&
+    activeBalanceReq.key === balanceKey &&
+    activeBalanceReq.web3 === reqWeb3 &&
+    Date.now() - activeBalanceReq.startedAt < activeBalanceReq.timeoutMs &&
+    currentProvider &&
+    !currentProvider.isBlocked
+  ) {
+    activeBalanceReq.needsTrailingRefresh = true;
+    return;
+  }
+
+  const reqSeq = ++balanceRequestSeq;
+  activeBalanceReq = null;
+
+  const isStaleBalanceReq = () =>
+    reqSeq !== balanceRequestSeq ||
+    rootState.wallet.address !== reqAddress ||
+    rootGetters['global/network'].type.chainID !== reqChainId ||
+    rootState.wallet.web3 !== reqWeb3;
+
+  const releaseActiveIfOwned = () => {
+    if (activeBalanceReq && activeBalanceReq.seq === reqSeq) {
+      const needsTrailing = activeBalanceReq.needsTrailingRefresh;
+      activeBalanceReq = null;
+      return needsTrailing;
+    }
+    return false;
+  };
+
+  const getBalanceWithTimeout = () => {
+    let timerId = null;
+    const timeoutPromise = new Promise((_, reject) => {
+      timerId = setTimeout(() => {
+        reject(new Error('Balance RPC request timed out'));
+      }, timeoutMs);
     });
+    let balancePromise;
+    try {
+      balancePromise = Promise.resolve(reqWeb3.eth.getBalance(reqAddress));
+    } catch (syncErr) {
+      balancePromise = Promise.reject(syncErr);
+    }
+    return Promise.race([balancePromise, timeoutPromise]).then(
+      val => {
+        clearTimeout(timerId);
+        return val;
+      },
+      err => {
+        clearTimeout(timerId);
+        throw err;
+      }
+    );
+  };
+
+  const _getBalance = () => {
+    activeBalanceReq = {
+      seq: reqSeq,
+      key: balanceKey,
+      web3: reqWeb3,
+      startedAt: Date.now(),
+      timeoutMs,
+      needsTrailingRefresh: false
+    };
+    commit(
+      'wallet/SET_BALANCE_STATUS',
+      { status: 'loading', error: '' },
+      {
+        root: true
+      }
+    );
+    commit('wallet/SET_LOADING_WALLET_INFO', true, { root: true });
+    return getBalanceWithTimeout()
+      .then(res => {
+        if (isStaleBalanceReq()) {
+          releaseActiveIfOwned();
+          return;
+        }
+        const token = getters.contractToToken(MAIN_TOKEN_ADDRESS);
+        const usdBalance = new BigNumber(fromBase(res, token.decimals))
+          .times(token.price)
+          .toString();
+        return dispatch(
+          'wallet/setTokens',
+          [
+            Object.assign(
+              {
+                balance: res,
+                balancef: _formatBalance(res, token.decimals).value,
+                usdBalance: usdBalance,
+                usdBalancef: formatFiatValue(usdBalance).value
+              },
+              token
+            )
+          ],
+          { root: true }
+        )
+          .then(() => {
+            if (isStaleBalanceReq()) {
+              releaseActiveIfOwned();
+              return;
+            }
+            return dispatch('wallet/setAccountBalance', toBN(res), {
+              root: true
+            });
+          })
+          .then(() => {
+            if (isStaleBalanceReq()) {
+              releaseActiveIfOwned();
+              return;
+            }
+            const needsTrailing = releaseActiveIfOwned();
+            if (needsTrailing && !isStaleBalanceReq()) {
+              dispatch(
+                'external/setTokenAndEthBalance',
+                { force: true },
+                { root: true }
+              );
+              return;
+            }
+            // dispatch can't be blank
+            dispatch('custom/updateCustomTokenBalances', false, { root: true });
+            commit(
+              'wallet/SET_BALANCE_STATUS',
+              { status: 'loaded', error: '' },
+              { root: true }
+            );
+            commit('wallet/SET_LOADING_WALLET_INFO', false, { root: true });
+          });
+      })
+      .catch(err => {
+        const needsTrailing = releaseActiveIfOwned();
+        if (isStaleBalanceReq()) {
+          return;
+        }
+        dispatch('custom/invalidateCustomTokenBalances', null, { root: true });
+        commit('wallet/SET_BALANCE', '0', { root: true });
+        commit('wallet/SET_TOKENS', [], { root: true });
+        commit(
+          'wallet/SET_BALANCE_STATUS',
+          {
+            status: 'error',
+            error:
+              (err && err.message) ||
+              'Unable to read balance from the active RPC endpoint.'
+          },
+          { root: true }
+        );
+        commit('wallet/SET_LOADING_WALLET_INFO', false, { root: true });
+        if (needsTrailing && !isStaleBalanceReq()) {
+          dispatch(
+            'external/setTokenAndEthBalance',
+            { force: true },
+            { root: true }
+          );
+        }
+      });
   };
 
   if (!isTokenBalanceApiSupported) {
-    const currentProvider = rootState.wallet.web3.eth.currentProvider;
-    // Prevent the 'Invalid return values' error
-    // when accessing new network on MetaMask
-    if (
-      rootState.wallet.identifier === WALLET_TYPES.WEB3_WALLET &&
-      network.type.chainID !== parseInt(currentProvider.chainId)
-    ) {
+    if (!currentProvider || currentProvider.isBlocked) {
+      if (currentProvider && currentProvider.isPendingVerification) {
+        commit(
+          'wallet/SET_BALANCE_STATUS',
+          { status: 'loading', error: '' },
+          {
+            root: true
+          }
+        );
+        commit('wallet/SET_LOADING_WALLET_INFO', true, { root: true });
+      } else {
+        dispatch('custom/invalidateCustomTokenBalances', null, { root: true });
+        commit('wallet/SET_BALANCE', '0', { root: true });
+        commit('wallet/SET_TOKENS', [], { root: true });
+        commit(
+          'wallet/SET_BALANCE_STATUS',
+          {
+            status: 'error',
+            error:
+              (currentProvider && currentProvider.blockReason) ||
+              'RPC endpoint is unavailable.'
+          },
+          { root: true }
+        );
+        commit('wallet/SET_LOADING_WALLET_INFO', false, { root: true });
+      }
       return;
     }
+    // Prevent stale cross-chain balance display and 'Invalid return values'
+    // when an injected wallet switches networks or reports a stale chainId.
     if (
-      rootState.wallet.identifier !== WALLET_TYPES.WEB3_WALLET &&
-      currentProvider.connection
+      rootState.wallet.identifier === WALLET_TYPES.WEB3_WALLET &&
+      network.type.chainID !== parseProviderChainId(currentProvider.chainId)
     ) {
-      const currentProviderUrl = currentProvider.connection.url;
-      if (network.url !== currentProviderUrl) {
-        dispatch('wallet/setWeb3Instance', undefined, { root: true });
+      dispatch('custom/invalidateCustomTokenBalances', null, { root: true });
+      commit('wallet/SET_BALANCE', '0', { root: true });
+      commit('wallet/SET_TOKENS', [], { root: true });
+      commit(
+        'wallet/SET_BALANCE_STATUS',
+        { status: 'loading', error: '' },
+        { root: true }
+      );
+      commit('wallet/SET_LOADING_WALLET_INFO', true, { root: true });
+
+      const commitChainMismatch = reason => {
+        if (isStaleBalanceReq()) return;
+        commit('wallet/SET_BALANCE', '0', { root: true });
+        commit('wallet/SET_TOKENS', [], { root: true });
+        commit(
+          'wallet/SET_BALANCE_STATUS',
+          {
+            status: 'error',
+            error:
+              reason || 'Wallet network does not match the selected network.'
+          },
+          { root: true }
+        );
+        commit('wallet/SET_LOADING_WALLET_INFO', false, { root: true });
+      };
+
+      if (typeof currentProvider.request !== 'function') {
+        commitChainMismatch();
+        return;
+      }
+
+      let chainTimer = null;
+      const chainTimeout = new Promise((_, reject) => {
+        chainTimer = setTimeout(() => {
+          reject(new Error('Timed out confirming injected wallet chain ID'));
+        }, CHAIN_CONFIRM_TIMEOUT_MS);
+      });
+      let chainPromise;
+      try {
+        chainPromise = Promise.resolve(
+          currentProvider.request({ method: 'eth_chainId' })
+        );
+      } catch (syncErr) {
+        chainPromise = Promise.reject(syncErr);
+      }
+      return Promise.race([chainPromise, chainTimeout]).then(
+        rawChainId => {
+          clearTimeout(chainTimer);
+          if (isStaleBalanceReq()) return;
+          const liveChainId = parseProviderChainId(rawChainId);
+          if (liveChainId === reqChainId) {
+            return _getBalance();
+          }
+          commitChainMismatch();
+        },
+        err => {
+          clearTimeout(chainTimer);
+          commitChainMismatch(err && err.message);
+        }
+      );
+    }
+    if (rootState.wallet.identifier !== WALLET_TYPES.WEB3_WALLET) {
+      const activeRawUrl =
+        currentProvider.effectiveUrl ||
+        (currentProvider.connection && currentProvider.connection.url) ||
+        currentProvider.host ||
+        '';
+      const expectedRpc = resolveEffectiveRpc(network);
+      const normalizedActive = normalizeRpcUrl(activeRawUrl);
+      const allowedUrls = [expectedRpc.url]
+        .concat(expectedRpc.fallbackUrls || [])
+        .map(u => normalizeRpcUrl(u))
+        .filter(Boolean);
+      if (
+        allowedUrls.length > 0 &&
+        (!normalizedActive || !allowedUrls.includes(normalizedActive))
+      ) {
+        dispatch('wallet/setWeb3Instance', undefined, { root: true }).then(
+          res => {
+            const sameContext =
+              reqSeq === balanceRequestSeq &&
+              rootState.wallet.address === reqAddress &&
+              rootGetters['global/network'].type.chainID === reqChainId;
+            if (!sameContext) return;
+            if (res && res.ok) {
+              dispatch('external/setTokenAndEthBalance', undefined, {
+                root: true
+              });
+            } else if (!res || !res.stale) {
+              commit('wallet/SET_LOADING_WALLET_INFO', false, { root: true });
+            }
+          }
+        );
+        return;
       }
     }
-    _getBalance();
-    return;
+    return _getBalance();
   }
+  commit('wallet/SET_LOADING_WALLET_INFO', true, { root: true });
   let mainTokenBalance = toBN('0');
   const isQuery = network.type.balanceApi.includes('partners.mewapi')
     ? '?'

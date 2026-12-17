@@ -1,19 +1,5 @@
 import nodeList from '@/utils/networks';
-import {
-  ETH,
-  BSC,
-  POL,
-  ROOTSTOCK,
-  ETC,
-  XDC,
-  MOONBEAM,
-  MOONRIVER,
-  AURORA,
-  ARB,
-  FTM,
-  OP,
-  COTI
-} from '@/utils/networks/types';
+import { ETH } from '@/utils/networks/types';
 import {
   getGasBasedOnType,
   getPriorityFeeBasedOnType,
@@ -23,7 +9,6 @@ import {
 import { toBN } from 'web3-utils';
 import { isEmpty } from 'lodash';
 import { formatFiatValue } from '@/core/helpers/numberFormatHelper';
-import WALLET_TYPES from '@/modules/access-wallet/common/walletTypes';
 
 const Networks = function () {
   return nodeList;
@@ -34,10 +19,9 @@ const network = function (state) {
     throw new Error('Current network is not in nodeList.');
   }
   const iteratableArr = nodeList[state.currentNetwork.type.name];
-  network = Object.assign({}, state.currentNetwork);
-  network.type = !isEmpty(nodeList[state.currentNetwork.type.name])
-    ? nodeList[state.currentNetwork.type.name][0].type
-    : ETH;
+  network = !isEmpty(iteratableArr)
+    ? iteratableArr[0]
+    : Object.assign({}, state.currentNetwork, { type: ETH });
   for (let index = 0; index < iteratableArr.length; index++) {
     if (state.currentNetwork.service === iteratableArr[index].service) {
       network = iteratableArr[index];
@@ -82,32 +66,12 @@ const localContracts = function (state, getters) {
     : [];
 };
 
-const hasSwap = function (state, getters, rootState) {
-  const name = getters.network.type.name;
-  const device = rootState.wallet.instance?.identifier;
-
-  if (device === WALLET_TYPES.COOL_WALLET_S) return false;
-  return (
-    name === ETH.name ||
-    name === BSC.name ||
-    name === POL.name ||
-    name === ROOTSTOCK.name ||
-    name === ETC.name ||
-    name === XDC.name ||
-    name === MOONBEAM.name ||
-    name === MOONRIVER.name ||
-    name === AURORA.name ||
-    name === ARB.name ||
-    name === FTM.name ||
-    name === OP.name ||
-    name === COTI.name
-  );
+const hasSwap = function () {
+  return false;
 };
 
-const swapLink = function (state, getters, rootState) {
-  const hasAddress = rootState.wallet.address;
-  const link = 'https://ccswap.myetherwallet.com/#/';
-  return hasAddress ? `${link}?to=${hasAddress}` : link;
+const swapLink = function () {
+  return '';
 };
 const currencyConfig = (state, getters, rootState) => {
   const currency = state.preferredCurrency;
@@ -133,6 +97,13 @@ const getFiatValue =
 
 const isEIP1559SupportedNetwork = function (state) {
   return state.eip1559.baseFeePerGas !== '0';
+};
+const hasValidGasQuote = function (state, getters) {
+  const expectedMode = getters.isEIP1559SupportedNetwork ? 'eip1559' : 'legacy';
+  return (
+    state.gasQuoteChainId === getters.network.type.chainID &&
+    state.gasQuoteMode === expectedMode
+  );
 };
 const gasFeeMarketInfo = function (state) {
   const priorityFee = getPriorityFeeBasedOnType(
@@ -166,6 +137,7 @@ export default {
   hasSwap,
   swapLink,
   isEIP1559SupportedNetwork,
+  hasValidGasQuote,
   gasFeeMarketInfo,
   gasPriceByType
 };

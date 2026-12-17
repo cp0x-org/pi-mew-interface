@@ -13,8 +13,12 @@
         <v-col cols="12" sm="6" class="pr-sm-1 pt-0 pb-0 pb-sm-4">
           <div class="position--relative">
             <app-button-balance
-              :balance="selectedBalance"
-              :loading="!showSelectedBalance"
+              :balance="balanceStatus === 'error' ? '0' : selectedBalance"
+              :text="balanceStatus === 'error' ? 'Balance unavailable' : ''"
+              :loading="
+                balanceStatus === 'loading' ||
+                (!showSelectedBalance && balanceStatus !== 'error')
+              "
               class="d-sm-none"
             />
             <mew-select
@@ -31,8 +35,12 @@
         <v-col cols="12" sm="6" class="pl-sm-1 pt-0 pb-2 pb-sm-4">
           <div class="position--relative">
             <app-button-balance
-              :balance="selectedBalance"
-              :loading="!showSelectedBalance"
+              :balance="balanceStatus === 'error' ? '0' : selectedBalance"
+              :text="balanceStatus === 'error' ? 'Balance unavailable' : ''"
+              :loading="
+                balanceStatus === 'loading' ||
+                (!showSelectedBalance && balanceStatus !== 'error')
+              "
               class="d-none d-sm-block"
             />
             <mew-input
@@ -43,14 +51,8 @@
               :persistent-hint="true"
               :error-messages="amountErrorMessage"
               :max-btn-obj="maxBtn"
-              :buy-more-str="buyMoreStr"
               class="AmountInput"
               @keydown.native="preventCharE($event)"
-              @buyMore="
-                () => {
-                  openBuySell('ModuleSend');
-                }
-              "
               @input="val => setAmount(val, false)"
             />
           </div>
@@ -64,6 +66,21 @@
             :address="address"
             :currency-name="currencyName"
             class="pa-3"
+          />
+        </v-col>
+        <v-col
+          v-else-if="balanceStatus === 'error'"
+          cols="12"
+          class="pt-0 pb-4"
+        >
+          <mew-alert
+            theme="warning"
+            hide-close-icon
+            title="Balance unavailable"
+            :description="
+              balanceError ||
+              'Unable to read balance from the active RPC endpoint. Switch network or update Custom RPC and retry.'
+            "
           />
         </v-col>
 
@@ -192,7 +209,6 @@ import { debounce, isEmpty, isNumber } from 'lodash';
 import { mapGetters, mapState } from 'vuex';
 import BigNumber from 'bignumber.js';
 
-import { ETH } from '@/utils/networks/types';
 import { Toast, ERROR, WARNING } from '@/modules/toast/handler/handlerToast';
 
 import {
@@ -200,7 +216,6 @@ import {
   toBNSafe
 } from '@/core/helpers/numberFormatHelper';
 import { MAIN_TOKEN_ADDRESS } from '@/core/helpers/common';
-import buyMore from '@/core/mixins/buyMore.mixin.js';
 import { fromBase, toBase } from '@/core/helpers/unit';
 import SendTransaction from '@/modules/send/handlers/handlerSend';
 
@@ -210,7 +225,6 @@ export default {
     TransactionFee: () => import('@/modules/transaction-fee/TransactionFee'),
     SendLowBalanceNotice: () => import('./components/SendLowBalanceNotice.vue')
   },
-  mixins: [buyMore],
   props: {
     prefilledAmount: {
       type: String,
@@ -256,14 +270,24 @@ export default {
     };
   },
   computed: {
-    ...mapState('wallet', ['address', 'instance', 'identifier']),
-    ...mapState('global', ['preferredCurrency']),
+    ...mapState('wallet', [
+      'address',
+      'instance',
+      'identifier',
+      'balanceStatus',
+      'balanceError'
+    ]),
+    ...mapState('global', [
+      'preferredCurrency',
+      'gasQuoteEpoch',
+      'gasQuoteChainId'
+    ]),
     ...mapGetters('global', [
       'network',
       'gasPrice',
       'isEthNetwork',
-      'swapLink',
-      'getFiatValue'
+      'getFiatValue',
+      'hasValidGasQuote'
     ]),
     ...mapGetters('wallet', [
       'balanceInETH',
@@ -276,15 +300,36 @@ export default {
         ? {}
         : {
             title: 'Max',
-            disabled: this.disableSwapBtn,
+            disabled:
+              this.disableSwapBtn ||
+              this.balanceStatus !== 'loaded' ||
+              !this.hasValidGasQuote,
             method: this.setEntireBal
           };
     },
     isFromNetworkCurrency() {
       return this.selectedCurrency?.contract === MAIN_TOKEN_ADDRESS;
     },
+    isSelectedCurrencyLoaded() {
+      if (this.balanceStatus !== 'loaded') return false;
+      if (!this.selectedCurrency || isEmpty(this.selectedCurrency)) {
+        return false;
+      }
+      if (this.isFromNetworkCurrency) return true;
+      const contract = (this.selectedCurrency.contract || '').toLowerCase();
+      const liveCustom = this.customTokens.find(
+        t => t.contract && t.contract.toLowerCase() === contract
+      );
+      if (liveCustom) {
+        return liveCustom.balanceStatus === 'loaded';
+      }
+      return true;
+    },
     isDisabledNextBtn() {
       return (
+        !this.hasValidGasQuote ||
+        this.balanceStatus !== 'loaded' ||
+        !this.isSelectedCurrencyLoaded ||
         this.feeError !== '' ||
         !this.isValidGasLimit ||
         !this.allValidInputs ||
@@ -292,16 +337,10 @@ export default {
         !isHexStrict(this.data)
       );
     },
-    buyMoreStr() {
-      return this.isEthNetwork &&
-        this.isFromNetworkCurrency &&
-        this.amountError === 'Not enough balance to send!'
-        ? this.network.type.canBuy
-          ? 'Buy more.'
-          : ''
-        : '';
-    },
     hasEnoughEth() {
+      if (this.balanceStatus !== 'loaded' || !this.hasValidGasQuote) {
+        return true;
+      }
       // Check whether user has enough eth to cover tx fee + amount to send
       if (this.isFromNetworkCurrency) {
         return BigNumber(this.amount)
@@ -312,6 +351,9 @@ export default {
       return BigNumber(this.balanceInETH).gte(this.txFeeETH);
     },
     feeError() {
+      if (this.balanceStatus !== 'loaded' || !this.hasValidGasQuote) {
+        return '';
+      }
       return !this.hasEnoughEth
         ? `Not enough ${this.currencyName} to cover network fee.`
         : '';
@@ -326,8 +368,12 @@ export default {
       return this.network.type.currencyName;
     },
     showBalanceNotice() {
+      if (this.balanceStatus !== 'loaded') {
+        return false;
+      }
       const isZero = BigNumber(this.balanceInETH).lte(0);
       const isLessThanTxFee =
+        this.hasValidGasQuote &&
         BigNumber(this.balanceInETH).gt(0) &&
         BigNumber(this.txFeeETH).gt(this.balanceInETH);
 
@@ -361,8 +407,32 @@ export default {
         const isHidden = this.hiddenTokens.find(token => {
           return item.contract == token.address;
         });
-        item.decimals = BigNumber(item.decimals).toNumber();
-        if (!isHidden) arr.push(item);
+        if (isHidden) return arr;
+        const copy = Object.assign({}, item, {
+          name: item.name || item.symbol,
+          decimals: BigNumber(item.decimals).toNumber()
+        });
+        if (copy.balanceStatus === 'error') {
+          copy.disabled = true;
+          copy.balancef = 'Unavailable';
+          copy.tokenBalance = '';
+          copy.totalBalance = '';
+          copy.pricef = '';
+          copy.statusText = 'Balance unavailable';
+          copy.subtext = 'Balance unavailable';
+        } else if (copy.balanceStatus !== 'loaded') {
+          copy.disabled = true;
+          copy.balancef = 'Loading...';
+          copy.tokenBalance = '';
+          copy.totalBalance = '';
+          copy.pricef = '';
+          copy.statusText = 'Loading balance...';
+          copy.subtext = 'Loading balance...';
+        } else {
+          copy.tokenBalance = copy.balancef;
+          copy.statusText = '';
+        }
+        arr.push(copy);
         return arr;
       }, []);
       const imgs = tokensList.map(item => {
@@ -374,15 +444,26 @@ export default {
         item.name = item.symbol;
         return item.img;
       });
-      BigNumber(this.balanceInETH).lte(0)
-        ? tokensList.unshift({
-            hasNoEth: true,
-            disabled: true,
-            text: 'Your wallet is empty.',
-            linkText: this.isEthNetwork ? 'Buy ETH' : '',
-            link: this.isEthNetwork ? this.swapLink : ''
-          })
-        : null;
+      if (
+        this.balanceStatus === 'loaded' &&
+        BigNumber(this.balanceInETH).lte(0)
+      ) {
+        tokensList.unshift({
+          hasNoEth: true,
+          disabled: true,
+          text: 'Your wallet is empty.',
+          linkText: '',
+          link: ''
+        });
+      } else if (this.balanceStatus === 'error') {
+        tokensList.unshift({
+          hasNoEth: true,
+          disabled: true,
+          text: 'Balance unavailable from active RPC.',
+          linkText: '',
+          link: ''
+        });
+      }
       const returnedArray = [
         {
           text: 'Select Token',
@@ -396,7 +477,7 @@ export default {
         },
         ...tokensList
       ];
-      if (customTokens.length > 0) {
+      if (this.balanceStatus === 'loaded' && customTokens.length > 0) {
         return returnedArray.concat([
           {
             header: 'Custom Tokens'
@@ -461,9 +542,6 @@ export default {
       }
       return 'Invalid hex data';
     },
-    isEthNetwork() {
-      return this.network.type.name === ETH.name;
-    },
     isToken() {
       if (this.sendTx && this.selectedCurrency?.contract)
         return this.sendTx.isToken();
@@ -511,7 +589,9 @@ export default {
      * @return {boolean} true of false based on the above params
      */
     txFeeIsReady() {
-      return this.isValidAmount && this.isValidGasLimit;
+      return (
+        this.isValidAmount && this.isValidGasLimit && this.hasValidGasQuote
+      );
     },
     getCalculatedAmount() {
       return toBase(this.amount ? this.amount : 0, this.currencyDecimals);
@@ -527,6 +607,9 @@ export default {
       return false;
     },
     actualGasPrice() {
+      if (!this.hasValidGasQuote) {
+        return toBNSafe('0');
+      }
       if (toBNSafe(this.localGasPrice).eqn(0)) {
         return toBNSafe(this.gasPrice);
       }
@@ -568,6 +651,12 @@ export default {
       },
       deep: true,
       immediate: true
+    },
+    customTokens: {
+      handler: function (val) {
+        this.reconcileSelectedCustomToken(val);
+      },
+      deep: true
     },
     toAddress() {
       if (this.isValidAddress) {
@@ -613,15 +702,16 @@ export default {
     },
     network() {
       this.clear();
-      const currentGasPrice = this.gasPrice;
-      // wait for gas price to update after network is updated
-      const x = setInterval(() => {
-        if (this.gasPrice !== currentGasPrice) {
-          this.localGasPrice = this.gasPrice;
-          this.sendTx.setLocalGasPrice(this.actualGasPrice);
-          clearInterval(x);
-        }
-      }, 500);
+      this.syncGasPriceToHandler();
+    },
+    hasValidGasQuote() {
+      this.syncGasPriceToHandler();
+    },
+    gasQuoteEpoch() {
+      this.syncGasPriceToHandler();
+    },
+    gasPrice() {
+      this.syncGasPriceToHandler();
     },
     address() {
       this.clear();
@@ -636,7 +726,7 @@ export default {
     this.gasLimit = this.prefilledGasLimit;
     this.selectedCurrency = this.tokensList[0];
     this.sendTx.setCurrency(this.selectedCurrency);
-    this.sendTx.setLocalGasPrice(this.actualGasPrice);
+    this.syncGasPriceToHandler();
   },
   created() {
     this.debouncedGasLimitError = debounce(value => {
@@ -652,7 +742,60 @@ export default {
     }, 500);
   },
   methods: {
+    syncGasPriceToHandler(priceOverride) {
+      if (!this.hasValidGasQuote) {
+        this.localGasPrice = '0';
+        if (this.sendTx) {
+          this.sendTx.setLocalGasPrice('0');
+        }
+        return;
+      }
+      const nextPrice =
+        priceOverride !== undefined && toBNSafe(priceOverride).gtn(0)
+          ? priceOverride
+          : this.gasPrice;
+      this.localGasPrice = nextPrice;
+      if (this.sendTx) {
+        this.sendTx.setLocalGasPrice(nextPrice);
+      }
+    },
+    reconcileSelectedCustomToken(customList) {
+      if (
+        !this.selectedCurrency ||
+        !this.selectedCurrency.contract ||
+        this.isFromNetworkCurrency
+      ) {
+        return;
+      }
+      const selectedContract = this.selectedCurrency.contract.toLowerCase();
+      const live = Array.isArray(customList)
+        ? customList.find(
+            t => t.contract && t.contract.toLowerCase() === selectedContract
+          )
+        : null;
+      if (!live) return;
+      if (live.balanceStatus !== 'loaded') {
+        this.selectedCurrency =
+          this.tokensList.length > 0 ? this.tokensList[0] : {};
+        if (this.sendTx) {
+          this.sendTx.setCurrency(this.selectedCurrency);
+        }
+      } else if (
+        live.balance !== this.selectedCurrency.balance ||
+        live.balancef !== this.selectedCurrency.balancef ||
+        live.balanceStatus !== this.selectedCurrency.balanceStatus
+      ) {
+        this.selectedCurrency = Object.assign({}, live, {
+          decimals: BigNumber(live.decimals).toNumber(),
+          tokenBalance: live.balancef
+        });
+        if (this.sendTx) {
+          this.sendTx.setCurrency(this.selectedCurrency);
+        }
+      }
+    },
     localGasPriceWatcher(newVal) {
+      if (this.balanceStatus !== 'loaded' || !this.hasValidGasQuote) return;
       const total = BigNumber(newVal).plus(this.amount);
       const amt = toBase(this.amount, this.selectedCurrency?.decimals);
       const balance = toBNSafe(this.selectedCurrency.balance);
@@ -700,7 +843,7 @@ export default {
       this.setSendTransaction();
       this.gasLimit = this.prefilledGasLimit;
       this.sendTx.setCurrency(this.selectedCurrency);
-      this.handleLocalGasPrice(this.gasPrice);
+      this.syncGasPriceToHandler();
     },
     /**
      * Method sets gas limit to default when Advanced closed , ONLY IF gasLimit was invalid
@@ -728,7 +871,11 @@ export default {
           )
         ) {
           this.amountError = 'Invalid decimal points';
-        } else if (this.sendTx && this.sendTx.currency) {
+        } else if (
+          this.balanceStatus === 'loaded' &&
+          this.sendTx &&
+          this.sendTx.currency
+        ) {
           this.amountError = this.sendTx.hasEnoughBalance()
             ? ''
             : 'Not enough balance to send!';
@@ -765,8 +912,11 @@ export default {
       this.userInputType = userInputType;
     },
     setSendTransaction() {
-      this.localGasPrice = this.gasPrice;
+      this.localGasPrice = this.hasValidGasQuote ? this.gasPrice : '0';
       this.sendTx = new SendTransaction();
+      if (this.hasValidGasQuote) {
+        this.sendTx.setLocalGasPrice(this.localGasPrice);
+      }
     },
     estimateAndSetGas() {
       this.gasEstimationIsReady = false;
@@ -789,6 +939,14 @@ export default {
         });
     },
     send() {
+      if (
+        !this.hasValidGasQuote ||
+        this.balanceStatus !== 'loaded' ||
+        !this.isSelectedCurrencyLoaded
+      ) {
+        return;
+      }
+      this.sendTx.setLocalGasPrice(this.actualGasPrice);
       window.scrollTo(0, 0);
       this.sendTx
         .submitTransaction()
@@ -849,8 +1007,7 @@ export default {
       this.amount = '0';
     },
     handleLocalGasPrice(e) {
-      this.localGasPrice = e;
-      this.sendTx.setLocalGasPrice(e);
+      this.syncGasPriceToHandler(e);
     },
     preventCharE(e) {
       if (e.key === 'e') e.preventDefault();

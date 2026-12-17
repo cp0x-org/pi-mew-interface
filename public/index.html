@@ -3,93 +3,64 @@
 
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <meta name="theme-color" content="#0B2840" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <meta name="author" content="cp0x" />
+  <meta name="theme-color" content="#16161f" />
   <meta name="referrer" content="origin" />
   <meta name="description"
-    content="MyEtherWallet (MEW) is a free, open-source, client-side interface for generating Ethereum wallets & more. Interact with the Ethereum blockchain easily & securely." />
-  <meta property="og:title" content="MyEtherWallet.com: Your Key to Ethereum" />
+    content="Open-source, permissionless Ethereum wallet interface by cp0x based on open-source MEW v6 (MIT). No geoblocking, no tracking, direct RPC and offline signing." />
+  <meta property="og:title" content="MEW Permissionless Interface by cp0x" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="MyEtherWallet.com: Your Key to Ethereum" />
-  <meta property="og:image" content="https://www.myetherwallet.com/icons/icon192.png" />
-  <meta property="og:url" content="https://www.myetherwallet.com" />
+  <meta property="og:site_name" content="mew cp0x" />
+  <meta property="og:url" content="https://mew.cp0x.com" />
   <meta property="og:description"
-    content="Free, open-source, client-side Ethereum wallet. Enabling you to interact with the blockchain easily & securely." />
-  <meta name="twitter:title" content="MyEtherWallet.com: Your Key to Ethereum" />
-  <meta name="twitter:site" content="@myetherwallet" />
-  <meta name="twitter:creator" content="@myetherwallet" />
-  <meta name="apple-mobile-web-app-title" content="MyEtherWallet.com: Your Key to Ethereum" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="#0B2840" />
-  <link rel="icon prefetch" sizes="192x192" href="<%= BASE_URL %>icons/icon192.png" as="image" />
-  <link rel="shortcut icon prefetch" type="image/png" href="<%= BASE_URL %>favicon.png" as="image" />
-  <link rel="icon" type="image/png" href="<%= BASE_URL %>favicon.png" as="image" />
-  <!-- favicon for safari -->
-  <link rel="mask-icon" type="image/png" href="<%= BASE_URL %>favicon.png" as="image" />
-  <title>MyEtherWallet | MEW</title>
+    content="Open-source, permissionless Ethereum wallet interface by cp0x. No geoblocking, no tracking, direct RPC and offline signing." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="MEW Permissionless Interface by cp0x" />
+  <meta name="twitter:site" content="@cp0xdotcom" />
+  <meta name="apple-mobile-web-app-title" content="mew cp0x" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="#16161f" />
+  <link rel="shortcut icon" type="image/png" href="<%= BASE_URL %>favicon.png" />
+  <link rel="icon" type="image/png" href="<%= BASE_URL %>favicon.png" />
+  <link rel="apple-touch-icon" href="<%= BASE_URL %>favicon.png" />
+  <title>MEW Permissionless Interface by cp0x</title>
   <script type="application/ld+json">
-      {
-        "@context": "http://schema.org",
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "MEW Permissionless Interface by cp0x",
+      "url": "https://mew.cp0x.com",
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "Web",
+      "description": "Open-source, permissionless Ethereum wallet interface run by cp0x. cp0x never holds user funds, does not block access by country or address, and loads no analytics or tracking scripts.",
+      "publisher": {
         "@type": "Organization",
-        "name": "MyEtherWallet",
-        "legalName": "MyEtherWallet Inc",
-        "url": "https://www.myetherwallet.com/",
-        "contactPoint": [
-          {
-            "@type": "ContactPoint",
-            "email": "support@myetherwallet.com",
-            "url": "https://myetherwallet.com",
-            "contactType": "customer service"
-          }
-        ],
-        "logo": "https://www.myetherwallet.com/logo-mew.png",
-        "description": "MyEtherWallet.com is a free, open-source, client-side interface for generating Ethereum wallets &amp; more. Interact with the Ethereum blockchain easily &amp; securely.",
-        "sameAs": [
-          "https://www.myetherwallet.com/",
-          "https://www.enkrypt.com",
-          "https://www.facebook.com/MyEtherWallet/",
-          "https://twitter.com/myetherwallet",
-          "https://medium.com/myetherwallet",
-          "https://help.myetherwallet.com/en/",
-          "https://github.com/kvhnuke/etherwallet",
-          "https://github.com/MyEtherWallet"
-        ]
+        "name": "cp0x",
+        "url": "https://cp0x.com"
       }
-    </script>
-
+    }
+  </script>
   <link href="<%= BASE_URL %>index.css" rel="stylesheet preload" type="text/css" as="style" />
-  <link rel="alternate" hreflang="ru" href="https://www.myetherwallet.com/ru" />
-  <link rel="alternate" hreflang="en-us" href="https://www.myetherwallet.com/en" />
-  <link rel="alternate" hreflang="x-default" href="https://www.myetherwallet.com/" />
-
 </head>
 
 <body>
   <div id="app"></div>
   <!-- built files will be auto injected -->
   <noscript>
-    <div class="img-container">
-      <img src="<%= BASE_URL %>spaceman.png" alt="Spaceman" />
-    </div>
-    <div class="text-container">
-      <h1>Looks like you have Javascript disabled.</h1>
-      <p>MyEtherWallet needs Javascript to work properly.</p>
-      <h3>Please enable Javascript to get the best out of MyEtherWallet.</h3>
-      <p>Thank you!</p>
+    <div style="max-width: 640px; margin: 48px auto; padding: 24px; font-family: sans-serif; color: #16161f;">
+      <h1>MEW Permissionless Interface by cp0x</h1>
+      <p>
+        This is an open-source, permissionless Ethereum wallet interface run by cp0x.
+        cp0x never holds user funds and does not block access to the interface by country or address.
+        The interface loads no analytics or tracking scripts.
+      </p>
+      <p>Please enable JavaScript to use the wallet interface.</p>
+      <p>
+        Source code: <a href="https://github.com/cp0x-org/pi-mew-interface">github.com/cp0x-org/pi-mew-interface</a>
+        · More interfaces: <a href="https://pi.cp0x.com">pi.cp0x.com</a>
+      </p>
     </div>
   </noscript>
-  <script>
-    (function () {
-      fetch('https://partners.mewapi.io/o/ipcomply').then((res) => {
-        return res.json();
-      }).then((data) => {
-        if (data.isRestricted) {
-          window.location.href = 'https://www.myetherwallet.com/blocked';
-        }
-      })
-    })();
-  </script>
-  <img src="https://cloud-img-cdn.com/static/220827d2/spacer.gif" referrerpolicy=”no-referrer-when-downgrade”
-    style="opacity: 0;" />
 </body>
 
 </html>
