@@ -2,7 +2,8 @@ FROM --platform=$BUILDPLATFORM node:14-bullseye AS builder
 
 WORKDIR /app
 
-RUN apt-get update \
+RUN sed -i 's|deb\.debian\.org|archive.debian.org|g; s|security\.debian\.org|archive.debian.org|g' /etc/apt/sources.list \
+    && apt-get -o Acquire::Check-Valid-Until=false update \
     && apt-get install -y --no-install-recommends nasm libudev-dev \
     && rm -rf /var/lib/apt/lists/*
 
